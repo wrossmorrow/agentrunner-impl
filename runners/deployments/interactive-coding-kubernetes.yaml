@@ -1,4 +1,4 @@
-apiVersion: agentic.example.io/v1alpha1
+apiVersion: agentrunner.wrossmorrow.org/v1alpha1
 kind: AgenticRunnerDeployment
 metadata:
   name: interactive-coding-kubernetes-review
@@ -38,7 +38,7 @@ spec:
     mcpServerRefs:
       - name: session-history-interactive-coding-kubernetes
 ---
-apiVersion: agentic.example.io/v1alpha1
+apiVersion: agentrunner.wrossmorrow.org/v1alpha1
 kind: AgenticRunnerDeployment
 metadata:
   name: interactive-coding-kubernetes-release
@@ -77,7 +77,7 @@ spec:
         name: session-sink-token
         key: token
 ---
-apiVersion: agentic.example.io/v1alpha1
+apiVersion: agentrunner.wrossmorrow.org/v1alpha1
 kind: AgenticRunnerDeployment
 metadata:
   name: interactive-coding-kubernetes-author

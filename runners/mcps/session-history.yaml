@@ -1,4 +1,4 @@
-apiVersion: agentic.example.io/v1alpha1
+apiVersion: agentrunner.wrossmorrow.org/v1alpha1
 kind: AgenticRunnerMCPServer
 metadata:
   name: session-history-github-agent-runner
@@ -14,7 +14,7 @@ spec:
     and `get_session_summary` on the latest prior author/review sessions before editing,
     so you don't repeat failed approaches or re-litigate resolved findings.
 ---
-apiVersion: agentic.example.io/v1alpha1
+apiVersion: agentrunner.wrossmorrow.org/v1alpha1
 kind: AgenticRunnerMCPServer
 metadata:
   name: session-history-interactive-coding-kubernetes
@@ -30,7 +30,7 @@ spec:
     and `get_session_summary` on the latest prior author/review sessions before editing,
     so you don't repeat failed approaches or re-litigate resolved findings.
 ---
-apiVersion: agentic.example.io/v1alpha1
+apiVersion: agentrunner.wrossmorrow.org/v1alpha1
 kind: AgenticRunnerMCPServer
 metadata:
   name: session-history-envoy-extproc-sdk-go

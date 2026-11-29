@@ -1,9 +1,9 @@
-apiVersion: agentic.example.io/v1alpha1
+apiVersion: agentrunner.wrossmorrow.org/v1alpha1
 kind: AgenticRunnerToolchain
 metadata:
   name: go-1.26
 spec:
-  image: ghcr.io/wrossmorrow/agentrunner-golang:1.26-0.0.21
+  image: ghcr.io/wrossmorrow/agentrunner-golang:1.26-0.1.0
   resources:
     requests:
       cpu: "2"
