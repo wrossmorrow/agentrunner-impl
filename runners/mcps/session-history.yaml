@@ -1,0 +1,47 @@
+apiVersion: agentic.example.io/v1alpha1
+kind: AgenticRunnerMCPServer
+metadata:
+  name: session-history-github-agent-runner
+  namespace: actions-runners
+spec:
+  url: http://session-hub.session-system.svc.cluster.local:8787/mcp
+  authSecretRef:
+    name: session-history-mcp-github-agent-runner
+    key: token
+  agentsMd: |
+    You have read-only access to prior agent sessions for this repository via the `session-history-github-agent-runner` MCP server.
+    On follow-up PR fix rounds or re-reviews, call `list_sessions` for the current repo/PR
+    and `get_session_summary` on the latest prior author/review sessions before editing,
+    so you don't repeat failed approaches or re-litigate resolved findings.
+---
+apiVersion: agentic.example.io/v1alpha1
+kind: AgenticRunnerMCPServer
+metadata:
+  name: session-history-interactive-coding-kubernetes
+  namespace: actions-runners
+spec:
+  url: http://session-hub.session-system.svc.cluster.local:8787/mcp
+  authSecretRef:
+    name: session-history-mcp-interactive-coding-kubernetes
+    key: token
+  agentsMd: |
+    You have read-only access to prior agent sessions for this repository via the `session-history-interactive-coding-kubernetes` MCP server.
+    On follow-up PR fix rounds or re-reviews, call `list_sessions` for the current repo/PR
+    and `get_session_summary` on the latest prior author/review sessions before editing,
+    so you don't repeat failed approaches or re-litigate resolved findings.
+---
+apiVersion: agentic.example.io/v1alpha1
+kind: AgenticRunnerMCPServer
+metadata:
+  name: session-history-envoy-extproc-sdk-go
+  namespace: actions-runners
+spec:
+  url: http://session-hub.session-system.svc.cluster.local:8787/mcp
+  authSecretRef:
+    name: session-history-mcp-envoy-extproc-sdk-go
+    key: token
+  agentsMd: |
+    You have read-only access to prior agent sessions for this repository via the `session-history-envoy-extproc-sdk-go` MCP server.
+    On follow-up PR fix rounds or re-reviews, call `list_sessions` for the current repo/PR
+    and `get_session_summary` on the latest prior author/review sessions before editing,
+    so you don't repeat failed approaches or re-litigate resolved findings.

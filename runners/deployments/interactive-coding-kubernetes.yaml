@@ -35,6 +35,8 @@ spec:
       authSecretRef:
         name: session-sink-token
         key: token
+    mcpServerRefs:
+      - name: session-history-interactive-coding-kubernetes
 ---
 apiVersion: agentic.example.io/v1alpha1
 kind: AgenticRunnerDeployment
@@ -113,3 +115,5 @@ spec:
       authSecretRef:
         name: session-sink-token
         key: token
+    mcpServerRefs:
+      - name: session-history-interactive-coding-kubernetes

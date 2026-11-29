@@ -28,14 +28,19 @@ apply-policy:
 apply-toolchains:
     kubectl apply -f toolchains/
 
+# Apply AgenticRunnerMCPServers
+apply-mcps:
+    kubectl apply -f namespace.yaml
+    kubectl apply -f mcps/
+
 # Apply AgenticRunnerDeployments
 apply-deployments:
     kubectl apply -f deployments/
 
-# Apply all runner resources (secrets, policy, toolchains, deployments)
-apply: apply-secrets apply-policy apply-toolchains apply-deployments
+# Apply all runner resources (secrets, policy, toolchains, mcps, deployments)
+apply: apply-secrets apply-policy apply-toolchains apply-mcps apply-deployments
 
 # Show runner CRs, synced secrets, pods, and generated NetworkPolicies
 status:
     kubectl get artc
-    kubectl get ard,autoscalingrunnersets,ephemeralrunners,pods,networkpolicy,infisicalstaticsecret,secret -n actions-runners
+    kubectl get ard,armcp,autoscalingrunnersets,ephemeralrunners,pods,networkpolicy,infisicalstaticsecret,secret -n actions-runners

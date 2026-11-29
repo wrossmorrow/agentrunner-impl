@@ -33,6 +33,11 @@ sessionSink:
   secretKey: token
   optional: true
 
+mcp:
+  tokensSecretName: session-history-mcp-tokens
+  tokensSecretKey: mcp-tokens.json
+  optional: true
+
 wakeup:
   intervalSeconds: 30
   githubAppSecretName: interactive-github-app
@@ -40,7 +45,7 @@ wakeup:
 
 sandbox:
   imageRepository: ghcr.io/wrossmorrow
-  imageTag: "0.0.8"
+  imageTag: "0.0.10"
   gatewayEndpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
   gatewaySecretName: agent-gateway-token
   idlePauseSeconds: 1200
