@@ -9,7 +9,7 @@ spec:
     githubConfigSecret: arc-github-auth
     runnerScaleSetName: github-agent-runner-review
     minRunners: 0
-    maxRunners: 2
+    maxRunners: 5
   toolchainRef:
     name: go-1.26
   agent:
@@ -24,7 +24,7 @@ spec:
       maxDuration: 10m
       maxCostUsd: 2.00
       contextWindow: 131072
-      maxTokens: 16384
+      maxTokens: 32768
       maxTransportRetries: 2
     systemPromptRef:
       configMapName: org-review-policy
@@ -65,7 +65,7 @@ spec:
       maxDuration: 10m
       maxCostUsd: 2.00
       contextWindow: 131072
-      maxTokens: 16384
+      maxTokens: 32768
       maxTransportRetries: 2
     systemPromptRef:
       configMapName: release-notes-policy
@@ -88,7 +88,7 @@ spec:
     githubConfigSecret: arc-github-auth
     runnerScaleSetName: github-agent-runner-author
     minRunners: 0
-    maxRunners: 2
+    maxRunners: 3
   toolchainRef:
     name: go-1.26
   agent:
@@ -101,10 +101,10 @@ spec:
         name: agent-gateway-token-github-agent-runner
     limits:
       maxTurns: 100
-      maxDuration: 10m
+      maxDuration: 15m
       maxCostUsd: 2.00
       contextWindow: 131072
-      maxTokens: 16384
+      maxTokens: 32768
       maxTransportRetries: 2
     systemPromptRef:
       configMapName: org-author-policy

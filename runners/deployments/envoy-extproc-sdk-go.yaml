@@ -24,7 +24,7 @@ spec:
       maxDuration: 10m
       maxCostUsd: 2.00
       contextWindow: 131072
-      maxTokens: 16384
+      maxTokens: 32768
       maxTransportRetries: 2
     systemPromptRef:
       configMapName: org-review-policy
@@ -35,3 +35,5 @@ spec:
       authSecretRef:
         name: session-sink-token
         key: token
+    mcpServerRefs:
+      - name: session-history-github-agent-runner

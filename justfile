@@ -23,13 +23,15 @@ bump-agentrunner version:
     import sys
 
     ver = os.environ["AGENTRUNNER_VER"]
+    semver = r"[0-9]+\.[0-9]+\.[0-9]+(?:[.-][0-9A-Za-z.-]+)?"
+    lang_prefix = r"(?:\d+(?:\.\d+)?-)?"
     targets = [
         ("platform/justfile", r'(agentrunner-install version=")[^"]+(")', rf"\g<1>{ver}\g<2>"),
-        ("platform/agentrunner/values.yaml", r'(ghcr\.io/wrossmorrow/agentrunner-github-auth:)[^\s"]+', rf"\g<1>{ver}"),
-        ("README.md", r"(agentrunner-(?:github-auth|golang):)[^\s)]+", rf"\g<1>{ver}"),
+        ("platform/agentrunner/values.yaml", rf'(ghcr\.io/wrossmorrow/agentrunner-github-auth:){semver}', rf"\g<1>{ver}"),
+        ("README.md", rf"(agentrunner-(?:github-auth|golang):{lang_prefix}){semver}", rf"\g<1>{ver}"),
     ]
     for path in sorted(glob.glob("runners/toolchains/*.yaml")):
-        targets.append((path, r'(ghcr\.io/wrossmorrow/agentrunner-[a-z0-9-]+:)[^\s"]+', rf"\g<1>{ver}"))
+        targets.append((path, rf'(ghcr\.io/wrossmorrow/agentrunner-[a-z0-9-]+:{lang_prefix}){semver}', rf"\g<1>{ver}"))
 
     if not any(path.startswith("runners/toolchains/") for path, _, _ in targets):
         sys.exit("Error: no runners/toolchains/*.yaml files found")

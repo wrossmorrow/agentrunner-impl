@@ -3,14 +3,16 @@ kind: AgenticRunnerToolchain
 metadata:
   name: go-1.26
 spec:
-  image: ghcr.io/wrossmorrow/agentrunner-golang:0.0.19
+  image: ghcr.io/wrossmorrow/agentrunner-golang:1.26-0.0.21
   resources:
     requests:
       cpu: "2"
       memory: "4Gi"
+      ephemeral-storage: "7Gi"
     limits:
       cpu: "4"
       memory: "8Gi"
+      ephemeral-storage: "7Gi"
   egressAllowlist:
     - proxy.golang.org
     - storage.googleapis.com
