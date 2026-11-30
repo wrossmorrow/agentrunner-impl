@@ -8,7 +8,7 @@ check:
     #!/usr/bin/env bash
     set -euo pipefail
     ruby -ryaml -e '
-      files = Dir.glob("{arc,agentrunner,agent-router,infisical,k8s-agents}/**/*.yaml").sort
+      files = Dir.glob("{arc,agentrunner,agent-router,infisical,ingress,k8s-agents}/**/*.yaml").sort
       abort("No YAML files found") if files.empty?
       files.each do |f|
         YAML.load_stream(File.read(f))
@@ -46,7 +46,7 @@ agentrunner-install version="0.1.3":
         -f agentrunner/values.yaml
 
 # Install or upgrade k8s-agents (session-hub + sandbox RBAC/configs)
-k8s-agents-install version="0.0.15":
+k8s-agents-install version="0.0.16":
     kubectl apply -f k8s-agents/manifests/
     helm upgrade --install k8s-agents \
         oci://ghcr.io/wrossmorrow/charts/k8s-agents \
@@ -147,7 +147,24 @@ infisical-auth client_id="" client_secret="":
 # Apply InfisicalConnection, InfisicalAuth, and InfisicalStaticSecret manifests
 infisical-apply:
     kubectl apply -f agent-router/manifests/namespace.yaml
+    kubectl apply -f ingress/manifests/namespace.yaml
     kubectl apply -f infisical/manifests/
+
+# Install or upgrade cert-manager with Gateway API support
+cert-manager-install version="v1.17.2":
+    helm upgrade --install cert-manager \
+        oci://quay.io/jetstack/charts/cert-manager \
+        --version {{version}} \
+        --namespace cert-manager \
+        --create-namespace \
+        -f ingress/cert-manager-values.yaml
+    kubectl wait --timeout=3m -n cert-manager deployment --all --for=condition=Available
+
+# Apply public Envoy Gateway, ClusterIssuer, oauth2-proxy, and public routes
+ingress-apply:
+    kubectl apply -f ingress/manifests/namespace.yaml
+    kubectl apply -f ingress/manifests/
+    kubectl rollout status deployment/oauth2-proxy -n public-ingress --timeout=3m
 
 # Install all platform charts and apply Agent Router manifests
 sync: arc-install agentrunner-install gateway-install gateway-routes

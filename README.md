@@ -1,13 +1,19 @@
 # github-agent-runner implementation
 
-Scale-to-zero cloud deployment of [`github-agent-runner`](https://github.com/wrossmorrow/github-agent-runner) on **GKE Autopilot** (CPU-only) backed by serverless **Modal** GPUs (`RecursiveSI/flint`, `thinkingmachines/Inkling-2-Mini`, `Qwen/Qwen3.8-27B`) and **GCP Vertex AI** (`^gemini-.*`), fronted by **Envoy Gateway + Agent Router (Envoy AI Gateway)** and synced via **Infisical**.
+Scale-to-zero cloud deployment of [`github-agent-runner`](https://github.com/wrossmorrow/github-agent-runner) and [`interactive-coding-kubernetes` (`k8s-agents`)](https://github.com/wrossmorrow/interactive-coding-kubernetes) on **GKE Autopilot** (CPU-only) backed by serverless **Modal** GPUs (`RecursiveSI/flint`, `thinkingmachines/Inkling-2-Mini`, `Qwen/Qwen3.8-27B`) and **GCP Vertex AI** (`^gemini-.*`), fronted by **Envoy Gateway + Agent Router (Envoy AI Gateway)**, **cert-manager + GitHub OAuth (`oauth2-proxy`)**, and **Infisical**.
 
-Basically dogfooding for [`github-agent-runner`](https://github.com/wrossmorrow/github-agent-runner). Run (as of writing) automated agentic review and release notes drafting in an architecture one might expect to formally run in practice.
+Basically dogfooding for [`github-agent-runner`](https://github.com/wrossmorrow/github-agent-runner) and `k8s-agents`: automated PR review, issue authoring, release notes drafting, and interactive browser-accessible coding sessions in an architecture one might expect to formally run in practice.
 
 See [docs/inference-and-scaling.md](docs/inference-and-scaling.md) for measured cold-start / GPU snapshot benchmarks, failover trade-offs, and a personal vs. N-person engineering team cost & architecture comparison.
 
 ```text
-GitHub Actions PR/Release ──(outbound poll)──> GKE Autopilot (CPU-only, scale-to-zero runners)
+Browser (https://sessions.wrossmorrow.org)
+  └──> public-ingress: Envoy Gateway (LoadBalancer + cert-manager TLS + /internal,/mcp 403 deny)
+         └──> oauth2-proxy (GitHub OAuth) ──> session-system/session-hub (:8787 public UI/WS/SSE)
+                                                   ├── :8788 internal (/internal/archive, /mcp, /healthz)
+                                                   └── interactive-sessions: ephemeral pi sandbox pods
+
+GitHub Actions PR/Issue/Release ──(outbound poll)──> GKE Autopilot (CPU-only, scale-to-zero runners)
                                                  ├── arc-systems: ARC v2 controller + listener
                                                  ├── agentrunner-system: agentrunner-controller (Helm OCI)
                                                  ├── infisical-operator-system: Infisical Secrets Operator
@@ -35,8 +41,9 @@ GitHub Actions PR/Release ──(outbound poll)──> GKE Autopilot (CPU-only, 
 ├── README.md
 ├── docs/
 │   └── inference-and-scaling.md                # Cold-start data, failover trade-offs, personal vs. 100-person scale
-├── justfile                                    # modal, terraform, platform, runners, bump-agentrunner, upgrade-agentrunner
+├── justfile                                    # modal, terraform, platform, runners, bump/upgrade-{agentrunner,k8s-agents}
 ├── modal/
+│   ├── FUTURE.md                               # Notes on pi-adapted LoRA adapters (Inkling-2-Mini, Qwen3.8-27B)
 │   ├── justfile                                # sync, check, auth, flint/inkling/qwen download/deploy/smoke-test/logs/stop
 │   ├── pyproject.toml                          # uv project + ruff/mypy config
 │   ├── requirements.txt
@@ -48,18 +55,35 @@ GitHub Actions PR/Release ──(outbound poll)──> GKE Autopilot (CPU-only, 
 │   ├── justfile                                # fmt, validate, check, init, plan, apply, destroy, kubeconfig
 │   ├── backend.tf / backend.hcl.example        # GCS remote state
 │   ├── variables.tf / terraform.tfvars.example # Cluster, CIDRs, optional authorized_networks & billing budget
-│   ├── main.tf                                 # VPC, Cloud Router + Cloud NAT, GKE Autopilot, Vertex AI API
-│   ├── iam.tf                                  # Least-privilege node SA, Agent Router Vertex IAM, billing budget
-│   └── outputs.tf                              # Cluster info + gcloud get-credentials command
+│   ├── main.tf                                 # VPC, Cloud Router + Cloud NAT, GKE Autopilot, static public ingress IP
+│   ├── iam.tf                                  # Least-privilege node SA, Agent Router Vertex IAM, session-hub GCS IAM, budget
+│   └── outputs.tf                              # Cluster info, sessions bucket, public_ingress_ip, gcloud get-credentials
 ├── platform/
-│   ├── justfile                                # check, infisical-*, arc-install, agentrunner-install, gateway-*, sync, status
+│   ├── justfile                                # check, infisical-*, arc-install, agentrunner-install, k8s-agents-install, gateway-*, cert-manager-install, ingress-apply, sync, status
 │   ├── arc/values.yaml                         # ARC v2 gha-runner-scale-set-controller values
 │   ├── agentrunner/values.yaml                 # agentrunner-controller values (ghcr.io/wrossmorrow/agentrunner-github-auth:0.1.3)
 │   ├── infisical/
 │   │   ├── values.yaml                         # infisical-helm-charts/secrets-operator values
 │   │   └── manifests/
 │   │       ├── auth.yaml                       # InfisicalConnection + InfisicalAuth (Universal Auth)
-│   │       └── ai-gateway-secret.yaml          # InfisicalStaticSecrets -> {flint,inkling,qwen}-modal-api-key + agent-router-clients
+│   │       ├── ai-gateway-secret.yaml          # InfisicalStaticSecrets -> {flint,inkling,qwen}-modal-api-key + agent-router-clients
+│   │       ├── interactive-sessions-secret.yaml# Gateway token + interactive GitHub App PEM for sandboxes & session-hub
+│   │       ├── k8s-agents-ingress-secret.yaml  # GitHub OAuth client_id/client_secret/cookie_secret -> public-ingress/oauth2-proxy-github
+│   │       ├── session-history-mcp-secret.yaml # Per-repo read-only MCP tokens for session-hub & ARC runners
+│   │       ├── session-sink-secret.yaml        # Shared bearer token for runner session archiving
+│   │       └── usage-sink-secret.yaml          # Agent Router ALS usage-sink credentials
+│   ├── ingress/
+│   │   ├── cert-manager-values.yaml            # cert-manager Helm values (Gateway API + GKE Autopilot leaderElection namespace)
+│   │   └── manifests/
+│   │       ├── namespace.yaml                  # public-ingress namespace
+│   │       ├── cluster-issuer.yaml             # Let's Encrypt prod ClusterIssuer (HTTP-01 via Gateway API)
+│   │       ├── gateway.yaml                    # Public Envoy Gateway (LoadBalancer + static IP), HTTPS, /internal & /mcp 403 deny, streaming timeouts
+│   │       └── oauth2-proxy.yaml               # GitHub OAuth reverse proxy -> session-hub:8787
+│   ├── k8s-agents/
+│   │   ├── values.yaml                         # k8s-agents (session-hub) Helm values: publicUrl, proxy-headers auth, internalPort :8788, NetworkPolicy
+│   │   └── manifests/
+│   │       ├── namespaces.yaml                 # session-system + interactive-sessions namespaces
+│   │       └── sandbox-egress.yaml             # Squid allowlist ConfigMap + sandbox egress NetworkPolicy (session-hub :8788)
 │   └── agent-router/
 │       ├── envoy-gateway-values.yaml           # Extension manager hook (:1063) + GatewayNamespace deploy mode
 │       ├── ai-gateway-values.yaml              # Agent Router controller resources
@@ -70,19 +94,25 @@ GitHub Actions PR/Release ──(outbound poll)──> GKE Autopilot (CPU-only, 
 │           ├── inkling-backend.yaml            # Backend, BackendTLSPolicy, AIServiceBackend, BackendSecurityPolicy (Inkling-2-Mini)
 │           ├── qwen-backend.yaml               # Backend, BackendTLSPolicy, AIServiceBackend, BackendSecurityPolicy (Qwen3.8-27B)
 │           ├── vertex-backend.yaml             # Backend, BackendTLSPolicy, AIServiceBackend (GCPVertexAI), Workload Identity ADC
+│           ├── usage-sink.yaml                 # ALS usage sink service
 │           └── routes.yaml                     # AIGatewayRoute, BackendTrafficPolicy (HTTP/2 + retries), ClientTrafficPolicy, SecurityPolicy
 └── runners/
-    ├── justfile                                # check, apply-secrets, apply-policy, apply-toolchains, apply-deployments, apply, status
+    ├── justfile                                # check, apply-secrets, apply-policy, apply-toolchains, apply-mcps, apply-deployments, apply, status
     ├── namespace.yaml                          # actions-runners namespace
-    ├── secrets.yaml                            # InfisicalStaticSecrets for ARC, review/release bot apps, and per-repo gateway tokens
+    ├── secrets.yaml                            # InfisicalStaticSecrets for ARC, review/release/author bot apps, and per-repo gateway tokens
+    ├── mcps/session-history.yaml               # Per-repo AgenticRunnerMCPServer definitions -> session-hub:8788/mcp
     ├── policy/
     │   ├── org-review-policy.yaml              # ConfigMap (00-base.md) with language-agnostic review + JSON verdict rules
+    │   ├── org-author-policy.yaml              # ConfigMap (05-org-policy.md) for write-branch author runs
     │   └── release-notes-policy.yaml           # ConfigMap (00-base.md) for read-only release-notes drafting
-    ├── toolchains/go-1.26.yaml                 # AgenticRunnerToolchain (agentrunner-golang:1.26-0.1.3)
+    ├── toolchains/
+    │   ├── go-1.26.yaml                        # AgenticRunnerToolchain (agentrunner-golang:1.26-0.1.3)
+    │   └── rust-1.99.yaml                      # AgenticRunnerToolchain (agentrunner-rust:1.99-0.1.3)
     └── deployments/
-        ├── envoy-extproc-sdk-go.yaml           # PR reviewer for wrossmorrow/envoy-extproc-sdk-go
-        ├── github-agent-runner.yaml            # PR reviewer for wrossmorrow/github-agent-runner
-        └── github-agent-runner-release.yaml    # Release-notes drafter for wrossmorrow/github-agent-runner
+        ├── envoy-extproc-sdk-go.yaml           # review, release, author for wrossmorrow/envoy-extproc-sdk-go
+        ├── envoy-extproc-sdk-rust.yaml         # review, release, author for wrossmorrow/envoy-extproc-sdk-rust
+        ├── github-agent-runner.yaml            # review, release, author for wrossmorrow/github-agent-runner
+        └── interactive-coding-kubernetes.yaml  # review, release, author for wrossmorrow/interactive-coding-kubernetes
 ```
 
 ---
@@ -108,7 +138,12 @@ Create a Machine Identity (Universal Auth, read-only `Viewer` role on your Infis
 | `/actions-runners/arc-github-auth` | `github_app_id`, `github_app_installation_id`, `github_app_private_key` | `actions-runners/arc-github-auth` |
 | `/actions-runners/review-bot-app-key` | `github_app_id`, `github_app_installation_id`, `private-key.pem` | `actions-runners/review-bot-app-key` |
 | `/actions-runners/release-bot-app` | `github_app_id`, `github_app_installation_id`, `private-key.pem` | `actions-runners/release-bot-app` |
-| `/actions-runners/agent-gateway-token` | `token`, `envoy_extproc_sdk_go`, `github_agent_runner` | `actions-runners/agent-gateway-token*` + `ai-gateway/agent-router-clients` (`go-reviewer`, `envoy-extproc-sdk-go`, `github-agent-runner`) |
+| `/actions-runners/author-bot-app` | `github_app_id`, `github_app_installation_id`, `private-key.pem` | `actions-runners/author-bot-app` |
+| `/actions-runners/agent-gateway-token` | `token`, `github_agent_runner`, `interactive_sessions`, `interactive_coding_kubernetes`, `envoy_extproc_sdk_go`, `envoy_extproc_sdk_rust` | `actions-runners/agent-gateway-token*`, `interactive-sessions/agent-gateway-token`, `ai-gateway/agent-router-clients` |
+| `/session-sink` | `token` | `session-system/session-sink-token`, `actions-runners/session-sink-token` |
+| `/session-hub/session-history-mcp` | `github_agent_runner`, `interactive_coding_kubernetes`, `envoy_extproc_sdk_go`, `envoy_extproc_sdk_rust` | `session-system/session-history-mcp-tokens` (`mcp-tokens.json`), `actions-runners/session-history-mcp-*` |
+| `/session-hub/oauth` | `client_id`, `client_secret`, `cookie_secret` | `public-ingress/oauth2-proxy-github` |
+| `/interactive-github-app` | `private-key.pem` | `interactive-sessions/interactive-github-app`, `session-system/interactive-github-app` |
 
 ---
 
@@ -184,11 +219,31 @@ just runners status
 kubectl get networkpolicy -n actions-runners -o yaml
 ```
 
-To bump `agentrunner` chart + image versions (`platform/justfile`, `platform/agentrunner/values.yaml`, `runners/toolchains/*.yaml`, and `README.md`) and roll out an upgrade:
+To bump `agentrunner` or `k8s-agents` chart + image versions and roll out an upgrade:
 
 ```sh
-just bump-agentrunner 0.0.9       # update files and run platform/runners checks only
-just upgrade-agentrunner 0.0.9    # bump, helm upgrade controller, apply toolchains, wait for rollout
+just bump-agentrunner 0.1.3       # update files and run platform/runners checks only
+just upgrade-agentrunner 0.1.3    # bump, helm upgrade controller, apply toolchains, wait for rollout
+
+just bump-k8s-agents 0.0.16       # update platform/justfile + platform/k8s-agents/values.yaml and check
+just upgrade-k8s-agents 0.0.16    # bump and helm upgrade session-hub
+```
+
+### 5. Phase 5: Interactive Sessions (`k8s-agents`) & Authorized Public Ingress
+
+`session-hub` is served publicly at `https://sessions.wrossmorrow.org` via a dedicated public Envoy `Gateway` + `cert-manager` (Let's Encrypt HTTP-01) + GitHub OAuth (`oauth2-proxy`), with internal endpoints (`/internal/archive`, `/mcp`, `/healthz`) split onto port `8788`:
+
+1. **DNS & Static IP**: Point an `A` record (`sessions.wrossmorrow.org`) at `just terraform outputs` → `public_ingress_ip`, and ensure `platform/ingress/manifests/gateway.yaml` sets `envoyService.loadBalancerIP` to that IP.
+2. **GitHub OAuth App**: Register an OAuth App with Homepage `https://sessions.wrossmorrow.org` and Redirect/Callback URI `https://sessions.wrossmorrow.org/oauth2/callback`. Store `client_id`, `client_secret`, and a 32-byte base64url `cookie_secret` in Infisical under `/session-hub/oauth`.
+3. **Install & Apply**:
+
+```sh
+just platform cert-manager-install
+just platform infisical-apply
+just platform ingress-apply
+just platform k8s-agents-install
+
+kubectl get gateway,certificate,svc,pods -n public-ingress
 ```
 
 To tail Agent Router telemetry (`client_id`, `github_repo`, `github_pr`, `github_run_id`, `upstream_protocol`, token counts, and TTFT/ITL) during a PR run:
@@ -213,6 +268,9 @@ kubectl get pods -n ai-gateway -l gateway.envoyproxy.io/owning-gateway-name=agen
   - Inbound `SecurityPolicy` (`apiKeyAuth`) automatically strips a leading `"Bearer "` prefix from `Authorization` before matching `ai-gateway/agent-router-clients` (store raw tokens in the Secret), sets `sanitize: true`, and emits the authenticated key name via `x-client-id` (`client_id`).
   - Vertex AI (`^gemini-.*`) authenticates via GKE Workload Identity ADC (`GCPCredentials` with `roles/aiplatform.user` bound to `ns/ai-gateway/sa/envoy-ai-gateway-agent-router-f09a7a01`), requiring zero static GCP keys.
 - **`agentrunner-controller` upgrades**: `platform/justfile` runs `helm show crds ... | kubectl apply --server-side` before `helm upgrade --install` so CRD schema additions (`contextWindow`, `maxTokens`, `maxTransportRetries`, `mode`, `githubAppConfigMapRef`) are applied cleanly on upgrades.
+- **`cert-manager` on GKE Autopilot**: Autopilot blocks non-system workloads from creating leader-election `Lease` objects in `kube-system`, which prevents `cert-manager-cainjector` from injecting the webhook CA bundle (`x509: certificate signed by unknown authority`). `platform/ingress/cert-manager-values.yaml` sets `global.leaderElection.namespace: cert-manager` and `config.enableGatewayAPI: true`.
+- **Envoy Gateway static external IP on GKE**: Set `EnvoyProxy.spec.provider.kubernetes.envoyService.loadBalancerIP` (not `Gateway.spec.addresses`, which Envoy Gateway rejects with `AddressNotUsable`). When `cert-manager` issues the TLS Secret and port `443` is added to the `LoadBalancer` Service, GCP takes ~30–60s to update the forwarding rule and firewall.
+- **`session-hub` public vs. internal split & auth**: `platform/k8s-agents/values.yaml` splits `session-hub` onto `:8787` (public UI/WS/SSE, gated by `oauth2-proxy` + fail-closed `auth.mode: proxy-headers` + `publicUrl`) and `:8788` (cluster-internal `/internal/archive`, `/mcp`, `/healthz`, and sandbox callbacks). Envoy Gateway also denies `/internal` and `/mcp` with `403` at the edge, and `k8s-agents`'s chart-managed `NetworkPolicy` restricts `:8787` to `public-ingress` and `:8788` to `actions-runners` + `interactive-sessions`.
 
 ### Cold-Start & Cost Observations (Modal GPU Snapshots)
 

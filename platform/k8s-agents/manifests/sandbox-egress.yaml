@@ -77,7 +77,7 @@ spec:
               app.kubernetes.io/name: session-hub
       ports:
         - protocol: TCP
-          port: 8787
+          port: 8788
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0

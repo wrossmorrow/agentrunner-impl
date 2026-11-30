@@ -1,0 +1,157 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: public-ingress
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: public-ingress-proxy
+  namespace: public-ingress
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        type: LoadBalancer
+        name: public-ingress
+        loadBalancerIP: "136.80.229.122"
+      envoyDeployment:
+        container:
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: public-ingress
+  namespace: public-ingress
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  gatewayClassName: public-ingress
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: public-ingress-proxy
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: https-sessions
+      protocol: HTTPS
+      port: 443
+      hostname: sessions.wrossmorrow.org
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: sessions-wrossmorrow-org-tls
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: http-to-https-redirect
+  namespace: public-ingress
+spec:
+  parentRefs:
+    - name: public-ingress
+      sectionName: http
+  hostnames:
+    - sessions.wrossmorrow.org
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
+---
+# Temporary edge guardrail: block cluster-internal session-hub paths (/internal, /mcp)
+# at Envoy before requests ever reach oauth2-proxy or session-hub.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: sessions-deny-internal
+  namespace: public-ingress
+spec:
+  parentRefs:
+    - name: public-ingress
+      sectionName: https-sessions
+  hostnames:
+    - sessions.wrossmorrow.org
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /internal
+        - path:
+            type: PathPrefix
+            value: /mcp
+      backendRefs:
+        - name: oauth2-proxy
+          port: 4180
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: sessions-deny-internal
+  namespace: public-ingress
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: sessions-deny-internal
+  authorization:
+    defaultAction: Deny
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: sessions-public
+  namespace: public-ingress
+spec:
+  parentRefs:
+    - name: public-ingress
+      sectionName: https-sessions
+  hostnames:
+    - sessions.wrossmorrow.org
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: oauth2-proxy
+          port: 4180
+---
+# Keep long-lived WebSocket / SSE interactive session streams open.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: sessions-streaming-timeouts
+  namespace: public-ingress
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: sessions-public
+  timeout:
+    tcp:
+      connectTimeout: 10s
+    http:
+      requestTimeout: 0s
+      connectionIdleTimeout: 300s

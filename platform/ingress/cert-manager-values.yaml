@@ -1,0 +1,41 @@
+# Helm values for oci://quay.io/jetstack/charts/cert-manager
+# Enables Gateway API support so cert-manager can issue/renew TLS certs
+# for public Envoy Gateway listeners via HTTP-01 without DNS provider creds.
+
+crds:
+  enabled: true
+
+# GKE Autopilot blocks non-system workloads from creating Leases in kube-system.
+global:
+  leaderElection:
+    namespace: cert-manager
+
+config:
+  enableGatewayAPI: true
+
+# Sized for GKE Autopilot CPU:memory ratio constraints
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+webhook:
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+cainjector:
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi

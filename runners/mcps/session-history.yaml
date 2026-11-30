@@ -4,7 +4,7 @@ metadata:
   name: session-history-github-agent-runner
   namespace: actions-runners
 spec:
-  url: http://session-hub.session-system.svc.cluster.local:8787/mcp
+  url: http://session-hub.session-system.svc.cluster.local:8788/mcp
   authSecretRef:
     name: session-history-mcp-github-agent-runner
     key: token
@@ -20,7 +20,7 @@ metadata:
   name: session-history-interactive-coding-kubernetes
   namespace: actions-runners
 spec:
-  url: http://session-hub.session-system.svc.cluster.local:8787/mcp
+  url: http://session-hub.session-system.svc.cluster.local:8788/mcp
   authSecretRef:
     name: session-history-mcp-interactive-coding-kubernetes
     key: token
@@ -36,7 +36,7 @@ metadata:
   name: session-history-envoy-extproc-sdk-go
   namespace: actions-runners
 spec:
-  url: http://session-hub.session-system.svc.cluster.local:8787/mcp
+  url: http://session-hub.session-system.svc.cluster.local:8788/mcp
   authSecretRef:
     name: session-history-mcp-envoy-extproc-sdk-go
     key: token
@@ -52,7 +52,7 @@ metadata:
   name: session-history-envoy-extproc-sdk-rust
   namespace: actions-runners
 spec:
-  url: http://session-hub.session-system.svc.cluster.local:8787/mcp
+  url: http://session-hub.session-system.svc.cluster.local:8788/mcp
   authSecretRef:
     name: session-history-mcp-envoy-extproc-sdk-rust
     key: token

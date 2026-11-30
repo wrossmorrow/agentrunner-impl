@@ -31,7 +31,7 @@ spec:
     githubAppSecretRef:
       name: review-bot-app-key
     sessionSink:
-      endpoint: http://session-hub.session-system.svc.cluster.local:8787/internal/archive
+      endpoint: http://session-hub.session-system.svc.cluster.local:8788/internal/archive
       authSecretRef:
         name: session-sink-token
         key: token
@@ -72,7 +72,7 @@ spec:
     githubAppSecretRef:
       name: release-bot-app
     sessionSink:
-      endpoint: http://session-hub.session-system.svc.cluster.local:8787/internal/archive
+      endpoint: http://session-hub.session-system.svc.cluster.local:8788/internal/archive
       authSecretRef:
         name: session-sink-token
         key: token
@@ -111,7 +111,7 @@ spec:
     githubAppSecretRef:
       name: author-bot-app
     sessionSink:
-      endpoint: http://session-hub.session-system.svc.cluster.local:8787/internal/archive
+      endpoint: http://session-hub.session-system.svc.cluster.local:8788/internal/archive
       authSecretRef:
         name: session-sink-token
         key: token

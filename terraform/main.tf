@@ -144,3 +144,12 @@ resource "google_container_cluster" "autopilot" {
     google_project_iam_member.gke_nodes,
   ]
 }
+
+resource "google_compute_address" "public_ingress" {
+  name         = "${var.cluster_name}-public-ingress"
+  region       = var.region
+  address_type = "EXTERNAL"
+  network_tier = "PREMIUM"
+
+  depends_on = [google_project_service.apis]
+}

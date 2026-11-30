@@ -43,3 +43,8 @@ output "session_hub_service_account" {
   description = "GCP service account email bound to session-system/session-hub via Workload Identity."
   value       = google_service_account.session_hub.email
 }
+
+output "public_ingress_ip" {
+  description = "Static regional external IPv4 address for the public Envoy Gateway LoadBalancer."
+  value       = google_compute_address.public_ingress.address
+}

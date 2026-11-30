@@ -24,6 +24,7 @@ rbac:
 service:
   type: ClusterIP
   port: 8787
+  internalPort: 8788
 
 gcs:
   bucket: "agentrunner-515823-agentreview-sessions"
@@ -45,7 +46,7 @@ wakeup:
 
 sandbox:
   imageRepository: ghcr.io/wrossmorrow
-  imageTag: "0.0.15"
+  imageTag: "0.0.16"
   gatewayEndpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
   gatewaySecretName: agent-gateway-token
   idlePauseSeconds: 1200
@@ -57,6 +58,23 @@ sandbox:
     createConfigMap: true
     appId: "5432851"
     installationId: "174275683"
+
+publicUrl: "https://sessions.wrossmorrow.org"
+
+auth:
+  mode: proxy-headers
+  userHeader: X-Forwarded-User
+  emailHeader: X-Forwarded-Email
+  allowedUsers:
+    - wrossmorrow
+  logoutUrl: /oauth2/sign_out
+
+networkPolicy:
+  enabled: true
+  publicIngressNamespaces:
+    - public-ingress
+  internalIngressNamespaces:
+    - actions-runners
 
 resources:
   requests:
