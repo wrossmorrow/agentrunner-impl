@@ -17,6 +17,8 @@ spec:
     - proxy.golang.org
     - storage.googleapis.com
     - sum.golang.org
+    - buf.build
+    - api.buf.build
   agentsMd: |
     Toolchain: Go 1.26, golangci-lint, protoc, buf, git, gh.
     Prefer `go test -race ./...` when validating Go changes.
