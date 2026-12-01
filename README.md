@@ -106,7 +106,7 @@ GitHub Actions PR/Issue/Release ──(outbound poll)──> GKE Autopilot (CPU-
     │   └── release-notes-policy.yaml           # ConfigMap (00-base.md) for read-only release-notes drafting
     ├── toolchains/
     │   ├── go-1.26.yaml                        # AgenticRunnerToolchain (agentrunner-golang:1.26-0.1.5)
-    │   └── rust-1.99.yaml                      # AgenticRunnerToolchain (agentrunner-rust:1.99-0.1.3)
+    │   └── rust-1.99.yaml                      # AgenticRunnerToolchain (agentrunner-rust:1.99-0.1.5)
     └── deployments/
         ├── envoy-extproc-sdk-go.yaml           # review, release, author for wrossmorrow/envoy-extproc-sdk-go
         ├── envoy-extproc-sdk-rust.yaml         # review, release, author for wrossmorrow/envoy-extproc-sdk-rust
