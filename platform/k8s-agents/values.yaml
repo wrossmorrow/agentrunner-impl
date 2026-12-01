@@ -46,7 +46,7 @@ wakeup:
 
 sandbox:
   imageRepository: ghcr.io/wrossmorrow
-  imageTag: "0.0.16"
+  imageTag: "0.0.17"
   gatewayEndpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
   gatewaySecretName: agent-gateway-token
   idlePauseSeconds: 1200
@@ -58,6 +58,63 @@ sandbox:
     createConfigMap: true
     appId: "5432851"
     installationId: "174275683"
+
+modelCatalog:
+  gatewayEndpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
+  defaultProvider: gateway
+  defaultModel: Qwen/Qwen3.8-27B
+  models:
+    - provider: gateway
+      id: Qwen/Qwen3.8-27B
+      name: Qwen 3.8 27B
+      reasoning: true
+      input:
+        - text
+      contextWindow: 131072
+      maxTokens: 32768
+    - provider: gateway
+      id: harness-hub/Qwen3.8-27B-pi-adapted
+      name: Qwen 3.8 27B (pi-adapted)
+      reasoning: false
+      input:
+        - text
+      contextWindow: 131072
+      maxTokens: 32768
+    - provider: gateway
+      id: RecursiveSI/flint
+      name: Flint
+      reasoning: false
+      input:
+        - text
+      contextWindow: 262144
+      maxTokens: 32768
+    - provider: gateway
+      id: thinkingmachines/Inkling-2-Mini
+      name: Inkling 2 Mini
+      reasoning: true
+      input:
+        - text
+        - image
+      contextWindow: 131072
+      maxTokens: 32768
+    - provider: gateway
+      id: harness-hub/Inkling-2-Mini-pi-adapted
+      name: Inkling 2 Mini (pi-adapted)
+      reasoning: true
+      input:
+        - text
+        - image
+      contextWindow: 131072
+      maxTokens: 32768
+    - provider: gateway
+      id: gemini-3.8-flash
+      name: Gemini 3.8 Flash
+      reasoning: true
+      input:
+        - text
+        - image
+      contextWindow: 1000000
+      maxTokens: 65536
 
 publicUrl: "https://sessions.wrossmorrow.org"
 

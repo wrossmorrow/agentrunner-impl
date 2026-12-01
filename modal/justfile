@@ -28,10 +28,10 @@ verify-imports:
     uv run python -m py_compile flint_server.py inkling_server.py qwen_server.py smoke_test.py
     PYTHONPATH=. FLINT_VARIANT=bf16 uv run python -c "import flint_server; print(flint_server.APP_NAME, flint_server.GPU)"
     PYTHONPATH=. FLINT_VARIANT=nvfp4 FLINT_ENABLE_GPU_SNAPSHOT=1 uv run python -c "import flint_server; print(flint_server.APP_NAME, flint_server.GPU, flint_server.ENABLE_GPU_SNAPSHOT)"
-    PYTHONPATH=. uv run python -c "import inkling_server; print(inkling_server.APP_NAME, inkling_server.GPU, inkling_server.ENABLE_DSPARK)"
-    PYTHONPATH=. INKLING_GPU=B200 INKLING_ENABLE_GPU_SNAPSHOT=1 uv run python -c "import inkling_server; print(inkling_server.APP_NAME, inkling_server.GPU, inkling_server.ENABLE_GPU_SNAPSHOT)"
-    PYTHONPATH=. QWEN_VARIANT=fp8 uv run python -c "import qwen_server; print(qwen_server.APP_NAME, qwen_server.GPU, qwen_server.ENABLE_MTP, qwen_server.REQUIRE_PROXY_AUTH)"
-    PYTHONPATH=. QWEN_VARIANT=bf16 QWEN_ENABLE_GPU_SNAPSHOT=1 QWEN_REQUIRE_PROXY_AUTH=0 uv run python -c "import qwen_server; print(qwen_server.APP_NAME, qwen_server.GPU, qwen_server.ENABLE_GPU_SNAPSHOT, qwen_server.REQUIRE_PROXY_AUTH)"
+    PYTHONPATH=. uv run python -c "import inkling_server; print(inkling_server.APP_NAME, inkling_server.GPU, inkling_server.ENABLE_DSPARK, inkling_server.ENABLE_PI_LORA)"
+    PYTHONPATH=. INKLING_GPU=B200 INKLING_ENABLE_GPU_SNAPSHOT=1 INKLING_ENABLE_PI_LORA=0 uv run python -c "import inkling_server; print(inkling_server.APP_NAME, inkling_server.GPU, inkling_server.ENABLE_GPU_SNAPSHOT, inkling_server.ENABLE_PI_LORA)"
+    PYTHONPATH=. QWEN_VARIANT=fp8 uv run python -c "import qwen_server; print(qwen_server.APP_NAME, qwen_server.GPU, qwen_server.ENABLE_MTP, qwen_server.ENABLE_PI_LORA, qwen_server.REQUIRE_PROXY_AUTH)"
+    PYTHONPATH=. QWEN_VARIANT=bf16 QWEN_ENABLE_GPU_SNAPSHOT=1 QWEN_ENABLE_PI_LORA=0 QWEN_REQUIRE_PROXY_AUTH=0 uv run python -c "import qwen_server; print(qwen_server.APP_NAME, qwen_server.GPU, qwen_server.ENABLE_GPU_SNAPSHOT, qwen_server.ENABLE_PI_LORA, qwen_server.REQUIRE_PROXY_AUTH)"
 
 # Run all code quality and import checks
 check: fmt-check lint typecheck verify-imports
@@ -108,12 +108,12 @@ inkling-secret api_key="":
 inkling-download:
     uv run modal run inkling_server.py::download_weights
 
-# Deploy the Modal serverless Inkling-2-Mini endpoint
-inkling-deploy gpu="" snapshot="0" dspark="1":
-    INKLING_GPU={{gpu}} INKLING_ENABLE_GPU_SNAPSHOT={{snapshot}} INKLING_ENABLE_DSPARK={{dspark}} uv run modal deploy inkling_server.py
+# Deploy the Modal serverless Inkling-2-Mini endpoint (also serves pi-adapted LoRA when pi_lora=1)
+inkling-deploy gpu="" snapshot="0" dspark="1" pi_lora="1":
+    INKLING_GPU={{gpu}} INKLING_ENABLE_GPU_SNAPSHOT={{snapshot}} INKLING_ENABLE_DSPARK={{dspark}} INKLING_ENABLE_PI_LORA={{pi_lora}} uv run modal deploy inkling_server.py
 
 # Run standalone smoke test against the deployed Inkling-2-Mini endpoint
-inkling-smoke-test url="" api_key="":
+inkling-smoke-test url="" api_key="" model="thinkingmachines/Inkling-2-Mini":
     #!/usr/bin/env bash
     set -euo pipefail
     target_url="{{url}}"
@@ -128,7 +128,11 @@ inkling-smoke-test url="" api_key="":
         echo "Error: pass url/api_key or set INKLING_URL (or INKLING_VLLM_URL) and MODAL_PROXY_TOKEN / INKLING_API_KEY in modal/.env" >&2
         exit 1
     fi
-    uv run python smoke_test.py --model thinkingmachines/Inkling-2-Mini --url "$target_url" --api-key "$target_key"
+    uv run python smoke_test.py --model "{{model}}" --url "$target_url" --api-key "$target_key"
+
+# Run standalone smoke test against the pi-adapted Inkling-2-Mini LoRA alias
+inkling-pi-smoke-test url="" api_key="":
+    just inkling-smoke-test "{{url}}" "{{api_key}}" "harness-hub/Inkling-2-Mini-pi-adapted"
 
 # Tail logs for the deployed Modal Inkling-2-Mini app
 inkling-logs:
@@ -156,12 +160,12 @@ qwen-secret api_key="":
 qwen-download variant="fp8":
     QWEN_VARIANT={{variant}} uv run modal run qwen_server.py::download_weights --variant {{variant}}
 
-# Deploy the Modal serverless Qwen3.8-27B endpoint (variant: fp8 | bf16)
-qwen-deploy variant="fp8" gpu="" snapshot="0" mtp="1":
-    QWEN_VARIANT={{variant}} QWEN_GPU={{gpu}} QWEN_ENABLE_GPU_SNAPSHOT={{snapshot}} QWEN_ENABLE_MTP={{mtp}} uv run modal deploy qwen_server.py
+# Deploy the Modal serverless Qwen3.8-27B endpoint (variant: fp8 | bf16; also serves pi-adapted LoRA when pi_lora=1)
+qwen-deploy variant="fp8" gpu="" snapshot="0" mtp="1" pi_lora="1":
+    QWEN_VARIANT={{variant}} QWEN_GPU={{gpu}} QWEN_ENABLE_GPU_SNAPSHOT={{snapshot}} QWEN_ENABLE_MTP={{mtp}} QWEN_ENABLE_PI_LORA={{pi_lora}} uv run modal deploy qwen_server.py
 
 # Run standalone smoke test against the deployed Qwen3.8-27B endpoint
-qwen-smoke-test url="" api_key="":
+qwen-smoke-test url="" api_key="" model="Qwen/Qwen3.8-27B":
     #!/usr/bin/env bash
     set -euo pipefail
     target_url="{{url}}"
@@ -176,7 +180,11 @@ qwen-smoke-test url="" api_key="":
         echo "Error: pass url/api_key or set QWEN_URL (or QWEN_VLLM_URL) and MODAL_PROXY_TOKEN / QWEN_API_KEY in modal/.env" >&2
         exit 1
     fi
-    uv run python smoke_test.py --model Qwen/Qwen3.8-27B --url "$target_url" --api-key "$target_key"
+    uv run python smoke_test.py --model "{{model}}" --url "$target_url" --api-key "$target_key"
+
+# Run standalone smoke test against the pi-adapted Qwen3.8-27B LoRA alias
+qwen-pi-smoke-test url="" api_key="":
+    just qwen-smoke-test "{{url}}" "{{api_key}}" "harness-hub/Qwen3.8-27B-pi-adapted"
 
 # Tail logs for the deployed Modal Qwen3.8-27B app
 qwen-logs variant="fp8":

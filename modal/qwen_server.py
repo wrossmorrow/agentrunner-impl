@@ -15,6 +15,10 @@ import modal
 MINUTES = 60
 VLLM_PORT = 8000
 SERVED_MODEL_NAME = "Qwen/Qwen3.8-27B"
+PI_LORA_REPO_ID = "harness-hub/Qwen3.8-27B-pi-adapted"
+PI_LORA_SERVED_NAME = "harness-hub/Qwen3.8-27B-pi-adapted"
+PI_LORA_LOCAL_DIR = "/root/.cache/huggingface/lora/qwen38-27b-pi-adapted"
+PI_LORA_MAX_RANK = 32
 MTP_SPEC_CONFIG = '{"method":"mtp","num_speculative_tokens":3}'
 
 PRESETS: dict[str, dict[str, Any]] = {
@@ -47,6 +51,7 @@ SCALEDOWN_WINDOW = int(os.environ.get("QWEN_SCALEDOWN_WINDOW", "300"))
 MAX_CONCURRENT = int(os.environ.get("QWEN_MAX_CONCURRENT", "4"))
 MAX_CONTAINERS = int(os.environ.get("QWEN_MAX_CONTAINERS", "1"))
 ENABLE_MTP = os.environ.get("QWEN_ENABLE_MTP", "1").strip().lower() in ("1", "true", "yes")
+ENABLE_PI_LORA = os.environ.get("QWEN_ENABLE_PI_LORA", "1").strip().lower() in ("1", "true", "yes")
 ENABLE_GPU_SNAPSHOT = os.environ.get("QWEN_ENABLE_GPU_SNAPSHOT", "0").strip().lower() in (
     "1",
     "true",
@@ -75,6 +80,7 @@ vllm_env = {
     "QWEN_MAX_NUM_SEQS": str(MAX_NUM_SEQS),
     "QWEN_GPU_MEMORY_UTILIZATION": str(GPU_MEMORY_UTILIZATION),
     "QWEN_ENABLE_MTP": "1" if ENABLE_MTP else "0",
+    "QWEN_ENABLE_PI_LORA": "1" if ENABLE_PI_LORA else "0",
     "QWEN_ENABLE_GPU_SNAPSHOT": "1" if ENABLE_GPU_SNAPSHOT else "0",
     "QWEN_REQUIRE_PROXY_AUTH": "1" if REQUIRE_PROXY_AUTH else "0",
     "QWEN_SECRET_NAME": SECRET_NAME,
@@ -112,8 +118,8 @@ app = modal.App(APP_NAME)
     secrets=_downloader_secrets,
     timeout=60 * MINUTES,
 )
-def download_weights(variant: str = VARIANT) -> list[str]:
-    """Pre-download Qwen/Qwen3.8-27B weights onto the persistent Hugging Face volume."""
+def download_weights(variant: str = VARIANT, include_pi_lora: bool = True) -> list[str]:
+    """Pre-download Qwen/Qwen3.8-27B (and pi LoRA adapter) onto the Hugging Face volume."""
     from huggingface_hub import snapshot_download
 
     normalized = variant.strip().lower()
@@ -125,6 +131,11 @@ def download_weights(variant: str = VARIANT) -> list[str]:
         local_path = snapshot_download(repo_id=repo_id)
         downloaded.append(local_path)
         print(f"Downloaded {repo_id} -> {local_path}")
+
+    if include_pi_lora:
+        lora_path = snapshot_download(repo_id=PI_LORA_REPO_ID, local_dir=PI_LORA_LOCAL_DIR)
+        downloaded.append(lora_path)
+        print(f"Downloaded {PI_LORA_REPO_ID} -> {lora_path}")
 
     hf_cache_vol.commit()
     return downloaded
@@ -195,6 +206,21 @@ class QwenServer:
         ]
         if api_key:
             cmd.extend(["--api-key", api_key])
+        if ENABLE_PI_LORA:
+            if not os.path.isdir(PI_LORA_LOCAL_DIR):
+                raise RuntimeError(
+                    f"Pi LoRA adapter directory {PI_LORA_LOCAL_DIR!r} not found; "
+                    "run `just modal qwen-download` first or set QWEN_ENABLE_PI_LORA=0"
+                )
+            cmd.extend(
+                [
+                    "--enable-lora",
+                    "--max-lora-rank",
+                    str(PI_LORA_MAX_RANK),
+                    "--lora-modules",
+                    f"{PI_LORA_SERVED_NAME}={PI_LORA_LOCAL_DIR}",
+                ]
+            )
         if ENABLE_MTP:
             cmd.extend(["--speculative-config", MTP_SPEC_CONFIG])
         if ENABLE_GPU_SNAPSHOT:

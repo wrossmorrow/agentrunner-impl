@@ -43,13 +43,12 @@ GitHub Actions PR/Issue/Release ──(outbound poll)──> GKE Autopilot (CPU-
 │   └── inference-and-scaling.md                # Cold-start data, failover trade-offs, personal vs. 100-person scale
 ├── justfile                                    # modal, terraform, platform, runners, bump/upgrade-{agentrunner,k8s-agents}
 ├── modal/
-│   ├── FUTURE.md                               # Notes on pi-adapted LoRA adapters (Inkling-2-Mini, Qwen3.8-27B)
 │   ├── justfile                                # sync, check, auth, flint/inkling/qwen download/deploy/smoke-test/logs/stop
 │   ├── pyproject.toml                          # uv project + ruff/mypy config
 │   ├── requirements.txt
 │   ├── flint_server.py                         # Configurable BF16/NVFP4 vLLM server on Modal (B200)
-│   ├── inkling_server.py                       # ThinkingMachines Inkling-2-Mini + DSpark vLLM server on Modal (B200)
-│   ├── qwen_server.py                          # Qwen/Qwen3.8-27B (FP8/BF16 + MTP) vLLM server on Modal (H100)
+│   ├── inkling_server.py                       # ThinkingMachines Inkling-2-Mini + DSpark + pi-adapted LoRA vLLM server (B200)
+│   ├── qwen_server.py                          # Qwen/Qwen3.8-27B (FP8/BF16 + MTP + pi-adapted LoRA) vLLM server (H100)
 │   └── smoke_test.py                           # Auth, cold-start, tool-calling, and warm latency check
 ├── terraform/
 │   ├── justfile                                # fmt, validate, check, init, plan, apply, destroy, kubeconfig
@@ -61,7 +60,7 @@ GitHub Actions PR/Issue/Release ──(outbound poll)──> GKE Autopilot (CPU-
 ├── platform/
 │   ├── justfile                                # check, infisical-*, arc-install, agentrunner-install, k8s-agents-install, gateway-*, cert-manager-install, ingress-apply, sync, status
 │   ├── arc/values.yaml                         # ARC v2 gha-runner-scale-set-controller values
-│   ├── agentrunner/values.yaml                 # agentrunner-controller values (ghcr.io/wrossmorrow/agentrunner-github-auth:0.1.3)
+│   ├── agentrunner/values.yaml                 # agentrunner-controller values (ghcr.io/wrossmorrow/agentrunner-github-auth:0.1.5)
 │   ├── infisical/
 │   │   ├── values.yaml                         # infisical-helm-charts/secrets-operator values
 │   │   └── manifests/
@@ -106,7 +105,7 @@ GitHub Actions PR/Issue/Release ──(outbound poll)──> GKE Autopilot (CPU-
     │   ├── org-author-policy.yaml              # ConfigMap (05-org-policy.md) for write-branch author runs
     │   └── release-notes-policy.yaml           # ConfigMap (00-base.md) for read-only release-notes drafting
     ├── toolchains/
-    │   ├── go-1.26.yaml                        # AgenticRunnerToolchain (agentrunner-golang:1.26-0.1.3)
+    │   ├── go-1.26.yaml                        # AgenticRunnerToolchain (agentrunner-golang:1.26-0.1.5)
     │   └── rust-1.99.yaml                      # AgenticRunnerToolchain (agentrunner-rust:1.99-0.1.3)
     └── deployments/
         ├── envoy-extproc-sdk-go.yaml           # review, release, author for wrossmorrow/envoy-extproc-sdk-go

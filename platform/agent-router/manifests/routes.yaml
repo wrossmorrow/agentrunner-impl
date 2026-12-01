@@ -44,6 +44,16 @@ spec:
         - name: inkling-modal
     - matches:
         - headers:
+            - type: Exact
+              name: x-ai-eg-model
+              value: harness-hub/Inkling-2-Mini-pi-adapted
+      timeouts:
+        request: 180s
+        backendRequest: 180s
+      backendRefs:
+        - name: inkling-modal
+    - matches:
+        - headers:
             - type: RegularExpression
               name: x-ai-eg-model
               value: ^gemini-.*
@@ -57,6 +67,16 @@ spec:
             - type: Exact
               name: x-ai-eg-model
               value: Qwen/Qwen3.8-27B
+      timeouts:
+        request: 180s
+        backendRequest: 180s
+      backendRefs:
+        - name: qwen-modal
+    - matches:
+        - headers:
+            - type: Exact
+              name: x-ai-eg-model
+              value: harness-hub/Qwen3.8-27B-pi-adapted
       timeouts:
         request: 180s
         backendRequest: 180s

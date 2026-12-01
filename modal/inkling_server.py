@@ -16,6 +16,11 @@ MINUTES = 60
 VLLM_PORT = 8000
 REPO_ID = "thinkingmachines/Inkling-2-Mini"
 SERVED_MODEL_NAME = "thinkingmachines/Inkling-2-Mini"
+PI_LORA_REPO_ID = "harness-hub/Inkling-2-Mini-pi-adapted"
+PI_LORA_SERVED_NAME = "harness-hub/Inkling-2-Mini-pi-adapted"
+PI_LORA_LOCAL_DIR = "/root/.cache/huggingface/lora/inkling-2-mini-pi-adapted"
+PI_LORA_VLLM_SUBDIR = "vllm"
+PI_LORA_MAX_RANK = 32
 DSPARK_SPEC_CONFIG = (
     '{"method":"dspark","num_speculative_tokens":7,"draft_sample_method":"probabilistic"}'
 )
@@ -28,6 +33,11 @@ SCALEDOWN_WINDOW = int(os.environ.get("INKLING_SCALEDOWN_WINDOW", "300"))
 MAX_CONCURRENT = int(os.environ.get("INKLING_MAX_CONCURRENT", "2"))
 MAX_CONTAINERS = int(os.environ.get("INKLING_MAX_CONTAINERS", "1"))
 ENABLE_DSPARK = os.environ.get("INKLING_ENABLE_DSPARK", "1").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+)
+ENABLE_PI_LORA = os.environ.get("INKLING_ENABLE_PI_LORA", "1").strip().lower() in (
     "1",
     "true",
     "yes",
@@ -58,6 +68,7 @@ vllm_env = {
     "INKLING_MAX_MODEL_LEN": str(MAX_MODEL_LEN),
     "INKLING_GPU_MEMORY_UTILIZATION": str(GPU_MEMORY_UTILIZATION),
     "INKLING_ENABLE_DSPARK": "1" if ENABLE_DSPARK else "0",
+    "INKLING_ENABLE_PI_LORA": "1" if ENABLE_PI_LORA else "0",
     "INKLING_ENABLE_GPU_SNAPSHOT": "1" if ENABLE_GPU_SNAPSHOT else "0",
     "INKLING_REQUIRE_PROXY_AUTH": "1" if REQUIRE_PROXY_AUTH else "0",
     "INKLING_SECRET_NAME": SECRET_NAME,
@@ -99,14 +110,26 @@ app = modal.App(APP_NAME)
     secrets=_downloader_secrets,
     timeout=60 * MINUTES,
 )
-def download_weights() -> str:
-    """Pre-download thinkingmachines/Inkling-2-Mini weights onto the persistent HF volume."""
+def download_weights(include_pi_lora: bool = True) -> list[str]:
+    """Pre-download thinkingmachines/Inkling-2-Mini (and pi LoRA adapter) onto the HF volume."""
     from huggingface_hub import snapshot_download
 
+    downloaded: list[str] = []
     local_path = snapshot_download(repo_id=REPO_ID)
+    downloaded.append(local_path)
     print(f"Downloaded {REPO_ID} -> {local_path}")
+
+    if include_pi_lora:
+        lora_path = snapshot_download(
+            repo_id=PI_LORA_REPO_ID,
+            allow_patterns=f"{PI_LORA_VLLM_SUBDIR}/*",
+            local_dir=PI_LORA_LOCAL_DIR,
+        )
+        downloaded.append(lora_path)
+        print(f"Downloaded {PI_LORA_REPO_ID} ({PI_LORA_VLLM_SUBDIR}/*) -> {lora_path}")
+
     hf_cache_vol.commit()
-    return local_path
+    return downloaded
 
 
 _cls_kwargs: dict[str, Any] = {
@@ -170,6 +193,22 @@ class InklingServer:
         ]
         if api_key:
             cmd.extend(["--api-key", api_key])
+        if ENABLE_PI_LORA:
+            adapter_path = os.path.join(PI_LORA_LOCAL_DIR, PI_LORA_VLLM_SUBDIR)
+            if not os.path.isdir(adapter_path):
+                raise RuntimeError(
+                    f"Pi LoRA adapter directory {adapter_path!r} not found; "
+                    "run `just modal inkling-download` first or set INKLING_ENABLE_PI_LORA=0"
+                )
+            cmd.extend(
+                [
+                    "--enable-lora",
+                    "--max-lora-rank",
+                    str(PI_LORA_MAX_RANK),
+                    "--lora-modules",
+                    f"{PI_LORA_SERVED_NAME}={adapter_path}",
+                ]
+            )
         if ENABLE_DSPARK:
             cmd.extend(["--speculative-config", DSPARK_SPEC_CONFIG])
         if ENABLE_GPU_SNAPSHOT:
