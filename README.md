@@ -155,10 +155,10 @@ just modal sync
 just modal auth
 
 # RecursiveSI/flint (B200)
-just modal secret                 # pushes FLINT_API_KEY from modal/.env
-just modal download bf16          # pre-loads RecursiveSI/flint onto flint-hf-cache Volume
-just modal deploy bf16            # add returned URL as FLINT_VLLM_URL in modal/.env
-just modal smoke-test
+just modal flint-secret           # pushes FLINT_API_KEY from modal/.env
+just modal flint-download bf16    # pre-loads RecursiveSI/flint onto flint-hf-cache Volume
+just modal flint-deploy bf16      # add returned URL as FLINT_VLLM_URL in modal/.env
+just modal flint-smoke-test
 
 # thinkingmachines/Inkling-2-Mini + DSpark (B200)
 just modal inkling-secret         # pushes INKLING_API_KEY from modal/.env

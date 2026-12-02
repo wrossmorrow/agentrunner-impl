@@ -185,6 +185,7 @@ class InklingServer:
             str(GPU_MEMORY_UTILIZATION),
             "--safetensors-load-strategy",
             "prefetch",
+            "--enable-prompt-tokens-details",
             "--enable-auto-tool-choice",
             "--tool-call-parser",
             "inkling",

@@ -23,3 +23,5 @@ override.tf
 
 # OS
 .DS_Store
+
+bots

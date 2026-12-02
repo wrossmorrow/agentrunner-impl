@@ -1,0 +1,28 @@
+apiVersion: agentrunner.wrossmorrow.org/v1alpha1
+kind: AgenticRunnerToolchain
+metadata:
+  name: java-17
+spec:
+  image: ghcr.io/wrossmorrow/agentrunner-java:17-0.1.5
+  resources:
+    requests:
+      cpu: "2"
+      memory: "4Gi"
+      ephemeral-storage: "7Gi"
+    limits:
+      cpu: "4"
+      memory: "8Gi"
+      ephemeral-storage: "7Gi"
+  egressAllowlist:
+    - repo.maven.apache.org
+    - repo1.maven.org
+    - plugins.gradle.org
+    - plugins-artifacts.gradle.org
+    - services.gradle.org
+    - downloads.gradle.org
+    - buf.build
+    - api.buf.build
+  agentsMd: |
+    Toolchain: Java 17, Maven (mvn), Gradle, protoc, buf, git, gh.
+    Use the repository wrapper (`./mvnw` or `./gradlew`) when present; otherwise use `mvn` or `gradle`.
+    Validate Java changes with `./mvnw test` / `mvn test` (or `./gradlew check` for Gradle) and prefer compile-only checks (`mvn test-compile` / `./gradlew testClasses`) for fast iteration.

@@ -14,7 +14,13 @@ spec:
     name: go-1.26
   agent:
     harness: pi
-    model: RecursiveSI/flint
+    model: harness-hub/Inkling-2-Mini-pi-adapted
+    allowedModels:
+      - RecursiveSI/flint
+      - thinkingmachines/Inkling-2-Mini
+      - harness-hub/Inkling-2-Mini-pi-adapted
+      - Qwen/Qwen3.8-27B
+      - harness-hub/Qwen3.8-27B-pi-adapted
     gateway:
       endpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
       authSecretRef:
@@ -55,7 +61,7 @@ spec:
   agent:
     harness: pi
     mode: read-only
-    model: thinkingmachines/Inkling-2-Mini
+    model: harness-hub/Inkling-2-Mini-pi-adapted
     gateway:
       endpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
       authSecretRef:
@@ -94,7 +100,13 @@ spec:
   agent:
     mode: write-branch
     harness: pi
-    model: thinkingmachines/Inkling-2-Mini
+    model: harness-hub/Inkling-2-Mini-pi-adapted
+    allowedModels:
+      - RecursiveSI/flint
+      - thinkingmachines/Inkling-2-Mini
+      - harness-hub/Inkling-2-Mini-pi-adapted
+      - Qwen/Qwen3.8-27B
+      - harness-hub/Qwen3.8-27B-pi-adapted
     gateway:
       endpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
       authSecretRef:

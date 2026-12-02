@@ -186,6 +186,7 @@ class FlintServer:
             "FLASHINFER",
             "--safetensors-load-strategy",
             "prefetch",
+            "--enable-prompt-tokens-details",
             "--enable-auto-tool-choice",
             "--tool-call-parser",
             "glm47",

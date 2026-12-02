@@ -197,6 +197,7 @@ class QwenServer:
             "--safetensors-load-strategy",
             "prefetch",
             "--enable-prefix-caching",
+            "--enable-prompt-tokens-details",
             "--enable-auto-tool-choice",
             "--tool-call-parser",
             "qwen3_coder",
