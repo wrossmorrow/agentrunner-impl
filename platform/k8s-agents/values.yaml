@@ -46,7 +46,7 @@ wakeup:
 
 sandbox:
   imageRepository: ghcr.io/wrossmorrow
-  imageTag: "0.0.17"
+  imageTag: "0.0.33"
   gatewayEndpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
   gatewaySecretName: agent-gateway-token
   idlePauseSeconds: 1200
@@ -76,6 +76,14 @@ modelCatalog:
       id: harness-hub/Qwen3.8-27B-pi-adapted
       name: Qwen 3.8 27B (pi-adapted)
       reasoning: false
+      input:
+        - text
+      contextWindow: 131072
+      maxTokens: 32768
+    - provider: gateway
+      id: Qwen/Qwen4-35B-A3B
+      name: Qwen 4 35B A3B
+      reasoning: true
       input:
         - text
       contextWindow: 131072

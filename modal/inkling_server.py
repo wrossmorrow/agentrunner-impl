@@ -27,6 +27,10 @@ DSPARK_SPEC_CONFIG = (
 
 GPU = os.environ.get("INKLING_GPU", "").strip() or "B200"
 APP_NAME = os.environ.get("INKLING_APP_NAME", "").strip() or "inkling-2-mini"
+VLLM_IMAGE = (
+    os.environ.get("INKLING_VLLM_IMAGE", "vllm/vllm-openai:inkling-2-mini").strip()
+    or "vllm/vllm-openai:inkling-2-mini"
+)
 MAX_MODEL_LEN = int(os.environ.get("INKLING_MAX_MODEL_LEN", "131072"))
 GPU_MEMORY_UTILIZATION = float(os.environ.get("INKLING_GPU_MEMORY_UTILIZATION", "0.85"))
 SCALEDOWN_WINDOW = int(os.environ.get("INKLING_SCALEDOWN_WINDOW", "300"))
@@ -54,9 +58,14 @@ REQUIRE_PROXY_AUTH = os.environ.get("INKLING_REQUIRE_PROXY_AUTH", "1").strip().l
 )
 SECRET_NAME = os.environ.get("INKLING_SECRET_NAME", "inkling-api-key").strip() or "inkling-api-key"
 
+_cache_suffix = "" if GPU.upper() == "B200" else f"-{GPU.lower()}"
 hf_cache_vol = modal.Volume.from_name("inkling-hf-cache", create_if_missing=True)
-vllm_cache_vol = modal.Volume.from_name("inkling-vllm-cache", create_if_missing=True)
-flashinfer_cache_vol = modal.Volume.from_name("inkling-flashinfer-cache", create_if_missing=True)
+vllm_cache_vol = modal.Volume.from_name(
+    f"inkling-vllm-cache{_cache_suffix}", create_if_missing=True
+)
+flashinfer_cache_vol = modal.Volume.from_name(
+    f"inkling-flashinfer-cache{_cache_suffix}", create_if_missing=True
+)
 
 vllm_env = {
     "HF_HUB_OFFLINE": "1",
@@ -81,11 +90,7 @@ if ENABLE_GPU_SNAPSHOT:
         }
     )
 
-vllm_image = (
-    modal.Image.from_registry("vllm/vllm-openai:inkling-2-mini", add_python="3.12")
-    .entrypoint([])
-    .env(vllm_env)
-)
+vllm_image = modal.Image.from_registry(VLLM_IMAGE, add_python="3.12").entrypoint([]).env(vllm_env)
 
 downloader_image = (
     modal.Image.debian_slim(python_version="3.12")

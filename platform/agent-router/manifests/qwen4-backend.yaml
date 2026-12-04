@@ -1,0 +1,55 @@
+# External Modal endpoint for Qwen/Qwen4-35B-A3B (fp8 default on H100).
+# If switching variants (e.g. qwen4-35b-a3b-bf16), update the hostname in both Backend and BackendTLSPolicy.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: qwen4-modal
+  namespace: ai-gateway
+spec:
+  endpoints:
+    - fqdn:
+        hostname: morrowwr--qwen4-35b-a3b-fp8-qwen4server-serve.us-east.modal.run
+        port: 443
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: qwen4-modal-tls
+  namespace: ai-gateway
+spec:
+  targetRefs:
+    - group: gateway.envoyproxy.io
+      kind: Backend
+      name: qwen4-modal
+  validation:
+    wellKnownCACertificates: System
+    hostname: morrowwr--qwen4-35b-a3b-fp8-qwen4server-serve.us-east.modal.run
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: qwen4-modal
+  namespace: ai-gateway
+spec:
+  schema:
+    name: OpenAI
+  backendRef:
+    group: gateway.envoyproxy.io
+    kind: Backend
+    name: qwen4-modal
+---
+# Reuses workspace-wide Modal proxy auth token synced into "qwen-modal-api-key" (key: "apiKey").
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: BackendSecurityPolicy
+metadata:
+  name: qwen4-modal-auth
+  namespace: ai-gateway
+spec:
+  targetRefs:
+    - group: aigateway.envoyproxy.io
+      kind: AIServiceBackend
+      name: qwen4-modal
+  type: APIKey
+  apiKey:
+    secretRef:
+      name: qwen-modal-api-key

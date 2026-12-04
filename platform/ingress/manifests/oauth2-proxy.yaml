@@ -35,11 +35,13 @@ spec:
             - --reverse-proxy=true
             - --pass-host-header=true
             - --pass-user-headers=true
+            - --pass-access-token=true
             - --proxy-websockets=true
             - --flush-interval=100ms
             - --cookie-secure=true
             - --cookie-httponly=true
             - --cookie-samesite=lax
+            - --cookie-expire=7h
             - --skip-provider-button=true
           env:
             - name: OAUTH2_PROXY_CLIENT_ID

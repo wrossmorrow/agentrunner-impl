@@ -134,6 +134,15 @@ spec:
         - path:
             type: PathPrefix
             value: /
+      filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            remove:
+              - X-Forwarded-Access-Token
+              - X-Forwarded-User
+              - X-Forwarded-Email
+              - X-Forwarded-Preferred-Username
+              - X-Forwarded-Groups
       backendRefs:
         - name: oauth2-proxy
           port: 4180

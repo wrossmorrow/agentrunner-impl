@@ -82,6 +82,16 @@ spec:
         backendRequest: 180s
       backendRefs:
         - name: qwen-modal
+    - matches:
+        - headers:
+            - type: Exact
+              name: x-ai-eg-model
+              value: Qwen/Qwen4-35B-A3B
+      timeouts:
+        request: 180s
+        backendRequest: 180s
+      backendRefs:
+        - name: qwen4-modal
 ---
 # Allow >=180s for Modal scale-from-zero cold starts (~85s cached).
 apiVersion: gateway.envoyproxy.io/v1alpha1

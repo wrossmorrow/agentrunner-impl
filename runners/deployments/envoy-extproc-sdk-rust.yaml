@@ -21,6 +21,7 @@ spec:
       - harness-hub/Inkling-2-Mini-pi-adapted
       - Qwen/Qwen3.8-27B
       - harness-hub/Qwen3.8-27B-pi-adapted
+      - Qwen/Qwen4-35B-A3B
     gateway:
       endpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
       authSecretRef:
@@ -100,13 +101,14 @@ spec:
   agent:
     mode: write-branch
     harness: pi
-    model: harness-hub/Inkling-2-Mini-pi-adapted
+    model: Qwen/Qwen4-35B-A3B
     allowedModels:
       - RecursiveSI/flint
       - thinkingmachines/Inkling-2-Mini
       - harness-hub/Inkling-2-Mini-pi-adapted
       - Qwen/Qwen3.8-27B
       - harness-hub/Qwen3.8-27B-pi-adapted
+      - Qwen/Qwen4-35B-A3B
     gateway:
       endpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
       authSecretRef:
