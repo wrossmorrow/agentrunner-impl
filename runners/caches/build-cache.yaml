@@ -1,0 +1,45 @@
+# Static RWX PersistentVolume backed by the internal NFSv4 VM provisioned in terraform/nfs.tf.
+# Replace REPLACE_WITH_BUILD_CACHE_NFS_IP with `just terraform outputs` -> build_cache_nfs_ip
+# after running `just terraform apply`.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: runner-build-cache
+spec:
+  capacity:
+    storage: 30Gi
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - nfsvers=4.1
+    - hard
+    - timeo=600
+    - retrans=2
+  nfs:
+    server: "10.10.15.221"
+    path: "/srv/nfs/cache"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: runner-build-cache
+  namespace: actions-runners
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  volumeName: runner-build-cache
+  resources:
+    requests:
+      storage: 30Gi
+---
+apiVersion: agentrunner.wrossmorrow.org/v1alpha1
+kind: AgenticRunnerBuildCache
+metadata:
+  name: shared-build-cache
+  namespace: actions-runners
+spec:
+  persistentVolumeClaim:
+    claimName: runner-build-cache

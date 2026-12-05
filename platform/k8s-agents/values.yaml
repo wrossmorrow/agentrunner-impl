@@ -29,6 +29,10 @@ service:
 gcs:
   bucket: "agentrunner-515823-agentreview-sessions"
 
+postgres:
+  enabled: true
+  existingSecret: session-hub-db-app
+
 sessionSink:
   secretName: session-sink-token
   secretKey: token
@@ -46,7 +50,7 @@ wakeup:
 
 sandbox:
   imageRepository: ghcr.io/wrossmorrow
-  imageTag: "0.0.33"
+  imageTag: "0.0.39"
   gatewayEndpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
   gatewaySecretName: agent-gateway-token
   idlePauseSeconds: 1200

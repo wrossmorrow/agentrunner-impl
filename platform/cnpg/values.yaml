@@ -1,0 +1,10 @@
+# Helm values for oci://ghcr.io/cloudnative-pg/charts/cloudnative-pg
+
+# Sized for GKE Autopilot CPU:memory ratio constraints
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

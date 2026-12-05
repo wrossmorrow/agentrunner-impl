@@ -12,6 +12,9 @@ spec:
     maxRunners: 2
   toolchainRef:
     name: java-17
+  buildCacheRef:
+    name: shared-build-cache
+    subPath: java
   agent:
     harness: pi
     model: harness-hub/Inkling-2-Mini-pi-adapted
@@ -98,6 +101,9 @@ spec:
     maxRunners: 3
   toolchainRef:
     name: java-17
+  buildCacheRef:
+    name: shared-build-cache
+    subPath: java
   agent:
     mode: write-branch
     harness: pi

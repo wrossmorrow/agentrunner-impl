@@ -8,7 +8,7 @@ check:
     #!/usr/bin/env bash
     set -euo pipefail
     ruby -ryaml -e '
-      files = Dir.glob("{arc,agentrunner,agent-router,infisical,ingress,k8s-agents}/**/*.yaml").sort
+      files = Dir.glob("{arc,agentrunner,agent-router,cnpg,infisical,ingress,k8s-agents}/**/*.yaml").sort
       abort("No YAML files found") if files.empty?
       files.each do |f|
         YAML.load_stream(File.read(f))
@@ -33,7 +33,7 @@ arc-install version="0.11.0":
     helm "${args[@]}"
 
 # Install or upgrade agentrunner-controller (including CRDs)
-agentrunner-install version="0.1.11":
+agentrunner-install version="0.2.2":
     helm show crds \
         oci://ghcr.io/wrossmorrow/charts/agentrunner-controller \
         --version {{version}} \
@@ -45,8 +45,25 @@ agentrunner-install version="0.1.11":
         --create-namespace \
         -f agentrunner/values.yaml
 
+# Install or upgrade CloudNativePG operator (in cnpg-system)
+cnpg-install version="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    args=(
+        upgrade --install cnpg
+        oci://ghcr.io/cloudnative-pg/charts/cloudnative-pg
+        --namespace cnpg-system
+        --create-namespace
+        -f cnpg/values.yaml
+    )
+    if [[ -n "{{version}}" ]]; then
+        args+=(--version "{{version}}")
+    fi
+    helm "${args[@]}"
+    kubectl wait --timeout=3m -n cnpg-system deployment --all --for=condition=Available
+
 # Install or upgrade k8s-agents (session-hub + sandbox RBAC/configs)
-k8s-agents-install version="0.0.33":
+k8s-agents-install version="0.0.39":
     kubectl apply -f k8s-agents/manifests/
     helm upgrade --install k8s-agents \
         oci://ghcr.io/wrossmorrow/charts/k8s-agents \

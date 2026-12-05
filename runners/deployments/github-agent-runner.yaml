@@ -12,6 +12,9 @@ spec:
     maxRunners: 5
   toolchainRef:
     name: go-1.26
+  buildCacheRef:
+    name: shared-build-cache
+    subPath: go
   agent:
     harness: pi
     model: harness-hub/Inkling-2-Mini-pi-adapted
@@ -98,6 +101,9 @@ spec:
     maxRunners: 3
   toolchainRef:
     name: go-1.26
+  buildCacheRef:
+    name: shared-build-cache
+    subPath: go
   agent:
     mode: write-branch
     harness: pi

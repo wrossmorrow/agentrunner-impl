@@ -77,6 +77,18 @@ variable "monthly_budget_usd" {
   default     = 50
 }
 
+variable "build_cache_machine_type" {
+  description = "GCE machine type for the internal NFSv4 build-cache server (e2-micro is Always-Free eligible in us-central1)."
+  type        = string
+  default     = "e2-micro"
+}
+
+variable "build_cache_disk_gb" {
+  description = "Size in GiB of the pd-balanced data disk attached to the internal NFSv4 build-cache server."
+  type        = number
+  default     = 30
+}
+
 variable "labels" {
   description = "Default labels applied to GCP resources."
   type        = map(string)

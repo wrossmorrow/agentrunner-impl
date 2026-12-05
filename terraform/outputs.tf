@@ -48,3 +48,8 @@ output "public_ingress_ip" {
   description = "Static regional external IPv4 address for the public Envoy Gateway LoadBalancer."
   value       = google_compute_address.public_ingress.address
 }
+
+output "build_cache_nfs_ip" {
+  description = "Static internal IPv4 address of the VPC-private NFSv4 build-cache server."
+  value       = google_compute_address.build_cache_nfs.address
+}

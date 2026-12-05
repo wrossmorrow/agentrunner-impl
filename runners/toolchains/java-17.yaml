@@ -3,7 +3,7 @@ kind: AgenticRunnerToolchain
 metadata:
   name: java-17
 spec:
-  image: ghcr.io/wrossmorrow/agentrunner-java:17-0.1.11
+  image: ghcr.io/wrossmorrow/agentrunner-java:17-0.2.2
   resources:
     requests:
       cpu: "2"

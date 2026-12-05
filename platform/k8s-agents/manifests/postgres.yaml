@@ -1,0 +1,102 @@
+# CloudNativePG PostgreSQL cluster backing session-hub in session-system.
+# Auto-generates:
+#   - Service: session-hub-db-rw.session-system.svc.cluster.local:5432
+#   - Secret:  session-system/session-hub-db-app (keys: uri, host, port, dbname, username, password)
+#   - Secret:  session-system/session-hub-db-ca  (key: ca.crt, if strict verify-full TLS is ever needed)
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: session-hub-db
+  namespace: session-system
+  labels:
+    app.kubernetes.io/part-of: k8s-agents
+spec:
+  instances: 1
+  enableSuperuserAccess: false
+
+  bootstrap:
+    initdb:
+      database: sessionhub
+      owner: sessionhub
+
+  postgresql:
+    parameters:
+      shared_buffers: 128MB
+      max_connections: "100"
+
+  storage:
+    size: 10Gi
+    storageClass: standard-rwo
+
+  backup:
+    volumeSnapshot:
+      className: gke-pd-snapshot-class
+
+  # Guaranteed QoS (requests == limits) and GKE Autopilot-compliant 1:2 CPU:memory ratio.
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+---
+# Restrict ingress to session-hub-db pods:
+#   - TCP 5432 from session-hub (and peer DB instances when scaled > 1)
+#   - TCP 8000 from cnpg-system operator (and peer DB instances) for CNPG instance-manager status/probes
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: session-hub-db-ingress
+  namespace: session-system
+  labels:
+    app.kubernetes.io/part-of: k8s-agents
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: session-hub-db
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: session-hub
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: session-hub-db
+      ports:
+        - protocol: TCP
+          port: 5432
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: session-hub-db
+      ports:
+        - protocol: TCP
+          port: 8000
+---
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshotClass
+metadata:
+  name: gke-pd-snapshot-class
+driver: pd.csi.storage.gke.io
+deletionPolicy: Delete
+---
+# Daily hot VolumeSnapshot backup at 03:00 UTC (CNPG uses 6-field cron: sec min hr dom mon dow).
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: session-hub-db-daily
+  namespace: session-system
+  labels:
+    app.kubernetes.io/part-of: k8s-agents
+spec:
+  schedule: "0 0 3 * * *"
+  backupOwnerReference: self
+  method: volumeSnapshot
+  cluster:
+    name: session-hub-db

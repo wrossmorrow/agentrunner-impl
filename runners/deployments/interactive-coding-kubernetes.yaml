@@ -12,6 +12,9 @@ spec:
     maxRunners: 5
   toolchainRef:
     name: go-1.26
+  buildCacheRef:
+    name: shared-build-cache
+    subPath: go
   agent:
     harness: pi
     model: harness-hub/Inkling-2-Mini-pi-adapted
@@ -95,9 +98,12 @@ spec:
     githubConfigSecret: arc-github-auth
     runnerScaleSetName: interactive-coding-kubernetes-author
     minRunners: 0
-    maxRunners: 3
+    maxRunners: 5
   toolchainRef:
     name: go-1.26
+  buildCacheRef:
+    name: shared-build-cache
+    subPath: go
   agent:
     mode: write-branch
     harness: pi

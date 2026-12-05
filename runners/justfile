@@ -33,14 +33,19 @@ apply-mcps:
     kubectl apply -f namespace.yaml
     kubectl apply -f mcps/
 
+# Apply AgenticRunnerBuildCaches and backing PV/PVC
+apply-caches:
+    kubectl apply -f namespace.yaml
+    kubectl apply -f caches/
+
 # Apply AgenticRunnerDeployments
 apply-deployments:
     kubectl apply -f deployments/
 
-# Apply all runner resources (secrets, policy, toolchains, mcps, deployments)
-apply: apply-secrets apply-policy apply-toolchains apply-mcps apply-deployments
+# Apply all runner resources (secrets, policy, toolchains, mcps, caches, deployments)
+apply: apply-secrets apply-policy apply-toolchains apply-mcps apply-caches apply-deployments
 
 # Show runner CRs, synced secrets, pods, and generated NetworkPolicies
 status:
     kubectl get artc
-    kubectl get ard,armcp,autoscalingrunnersets,ephemeralrunners,pods,networkpolicy,infisicalstaticsecret,secret -n actions-runners
+    kubectl get ard,armcp,arbc,pvc,autoscalingrunnersets,ephemeralrunners,pods,networkpolicy,infisicalstaticsecret,secret -n actions-runners

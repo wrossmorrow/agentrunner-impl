@@ -12,6 +12,9 @@ spec:
     maxRunners: 2
   toolchainRef:
     name: rust-1.99
+  buildCacheRef:
+    name: shared-build-cache
+    subPath: rust
   agent:
     harness: pi
     model: harness-hub/Inkling-2-Mini-pi-adapted
@@ -98,6 +101,9 @@ spec:
     maxRunners: 3
   toolchainRef:
     name: rust-1.99
+  buildCacheRef:
+    name: shared-build-cache
+    subPath: rust
   agent:
     mode: write-branch
     harness: pi
