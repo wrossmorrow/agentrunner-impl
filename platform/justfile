@@ -33,7 +33,7 @@ arc-install version="0.11.0":
     helm "${args[@]}"
 
 # Install or upgrade agentrunner-controller (including CRDs)
-agentrunner-install version="0.2.2":
+agentrunner-install version="0.2.10":
     helm show crds \
         oci://ghcr.io/wrossmorrow/charts/agentrunner-controller \
         --version {{version}} \
@@ -63,7 +63,7 @@ cnpg-install version="":
     kubectl wait --timeout=3m -n cnpg-system deployment --all --for=condition=Available
 
 # Install or upgrade k8s-agents (session-hub + sandbox RBAC/configs)
-k8s-agents-install version="0.0.39":
+k8s-agents-install version="0.0.55":
     kubectl apply -f k8s-agents/manifests/
     helm upgrade --install k8s-agents \
         oci://ghcr.io/wrossmorrow/charts/k8s-agents \

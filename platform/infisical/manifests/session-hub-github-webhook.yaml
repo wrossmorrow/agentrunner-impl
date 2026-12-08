@@ -1,0 +1,29 @@
+# Syncs the GitHub webhook HMAC secret from /session-hub/webhooks in Infisical
+# (agentrunner-s-qn-8, prod) into session-system/session-hub-github-webhook
+# for session-hub's POST /webhooks/github receiver.
+# Expected key in /session-hub/webhooks:
+#   github_secret   (generate with: openssl rand -hex 32)
+apiVersion: secrets.infisical.com/v1beta1
+kind: InfisicalStaticSecret
+metadata:
+  name: session-hub-github-webhook
+  namespace: session-system
+spec:
+  infisicalAuthRef:
+    name: infisical-universal-auth
+    namespace: infisical-operator-system
+  syncOptions:
+    refreshInterval: 60s
+  sources:
+    - projectId: "6f51f69d-3bdb-46cf-af78-6e095c3502b1"
+      environmentSlug: "prod"
+      secretPath: "/session-hub/webhooks"
+  targets:
+    - name: session-hub-github-webhook
+      namespace: session-system
+      kind: Secret
+      creationPolicy: Owner
+      template:
+        engineVersion: v1
+        data:
+          secret: "{{ .github_secret.Value }}"

@@ -2,7 +2,15 @@
 
 fullnameOverride: session-hub
 
-replicaCount: 1
+hub:
+  replicas: 2
+  tokenSigningKey:
+    existingSecret: session-hub-token-signing-key
+    secretKey: signing-key
+  startupProbe:
+    enabled: true
+    failureThreshold: 30
+    periodSeconds: 5
 
 image:
   repository: ghcr.io/wrossmorrow/k8s-agents-session-hub
@@ -48,9 +56,13 @@ wakeup:
   githubAppSecretName: interactive-github-app
   githubAppKeyFile: private-key.pem
 
+githubWebhook:
+  existingSecret: session-hub-github-webhook
+  secretKey: secret
+
 sandbox:
   imageRepository: ghcr.io/wrossmorrow
-  imageTag: "0.0.39"
+  imageTag: "0.0.55"
   gatewayEndpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
   gatewaySecretName: agent-gateway-token
   idlePauseSeconds: 1200

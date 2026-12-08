@@ -43,6 +43,7 @@ spec:
             - --cookie-samesite=lax
             - --cookie-expire=7h
             - --skip-provider-button=true
+            - --skip-auth-route=POST=^/webhooks/github$
           env:
             - name: OAUTH2_PROXY_CLIENT_ID
               valueFrom:
