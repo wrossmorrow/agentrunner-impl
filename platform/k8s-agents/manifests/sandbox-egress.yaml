@@ -88,13 +88,25 @@ spec:
         - protocol: TCP
           port: 8788
     - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: agentrunner-egress
+      ports:
+        - protocol: TCP
+          port: 8443
+    - to:
         - ipBlock:
-            cidr: 0.0.0.0/0
-            except:
-              - 169.254.169.254/32
-              - 10.0.0.0/8
-              - 172.16.0.0/12
-              - 192.168.0.0/16
+            cidr: 172.16.0.0/28
       ports:
         - protocol: TCP
           port: 443
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: egress-gate
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: egress-gate
+      ports:
+        - protocol: TCP
+          port: 8443

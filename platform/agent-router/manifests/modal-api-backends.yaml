@@ -1,0 +1,185 @@
+# Shared pay-per-token Modal Model API endpoints (authenticated with ai-gateway/modal-api-proxy-token).
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: modal-api-inkling-2-small
+  namespace: ai-gateway
+spec:
+  endpoints:
+    - fqdn:
+        hostname: morrowwr--ep-inkling-2-small-server.us-west.modal.direct
+        port: 443
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: modal-api-inkling-2-small-tls
+  namespace: ai-gateway
+spec:
+  targetRefs:
+    - group: gateway.envoyproxy.io
+      kind: Backend
+      name: modal-api-inkling-2-small
+  validation:
+    wellKnownCACertificates: System
+    hostname: morrowwr--ep-inkling-2-small-server.us-west.modal.direct
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: modal-api-inkling-2-small
+  namespace: ai-gateway
+spec:
+  schema:
+    name: OpenAI
+  backendRef:
+    group: gateway.envoyproxy.io
+    kind: Backend
+    name: modal-api-inkling-2-small
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: BackendSecurityPolicy
+metadata:
+  name: modal-api-inkling-2-small-auth
+  namespace: ai-gateway
+spec:
+  targetRefs:
+    - group: aigateway.envoyproxy.io
+      kind: AIServiceBackend
+      name: modal-api-inkling-2-small
+  type: APIKey
+  apiKey:
+    secretRef:
+      name: modal-api-proxy-token
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: modal-api-qwen4-35b-a3b
+  namespace: ai-gateway
+spec:
+  endpoints:
+    - fqdn:
+        hostname: morrowwr--ep-qwen4-35b-a3b-server.us-west.modal.direct
+        port: 443
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: modal-api-qwen4-35b-a3b-tls
+  namespace: ai-gateway
+spec:
+  targetRefs:
+    - group: gateway.envoyproxy.io
+      kind: Backend
+      name: modal-api-qwen4-35b-a3b
+  validation:
+    wellKnownCACertificates: System
+    hostname: morrowwr--ep-qwen4-35b-a3b-server.us-west.modal.direct
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: modal-api-qwen4-35b-a3b
+  namespace: ai-gateway
+spec:
+  schema:
+    name: OpenAI
+  backendRef:
+    group: gateway.envoyproxy.io
+    kind: Backend
+    name: modal-api-qwen4-35b-a3b
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: BackendSecurityPolicy
+metadata:
+  name: modal-api-qwen4-35b-a3b-auth
+  namespace: ai-gateway
+spec:
+  targetRefs:
+    - group: aigateway.envoyproxy.io
+      kind: AIServiceBackend
+      name: modal-api-qwen4-35b-a3b
+  type: APIKey
+  apiKey:
+    secretRef:
+      name: modal-api-proxy-token
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: modal-api-qwen38-2-4t-a95b
+  namespace: ai-gateway
+spec:
+  endpoints:
+    - fqdn:
+        hostname: morrowwr--ep-qwen3-8-2-4t-a95b-server.us-west.modal.direct
+        port: 443
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: modal-api-qwen38-2-4t-a95b-tls
+  namespace: ai-gateway
+spec:
+  targetRefs:
+    - group: gateway.envoyproxy.io
+      kind: Backend
+      name: modal-api-qwen38-2-4t-a95b
+  validation:
+    wellKnownCACertificates: System
+    hostname: morrowwr--ep-qwen3-8-2-4t-a95b-server.us-west.modal.direct
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: modal-api-qwen38-2-4t-a95b
+  namespace: ai-gateway
+spec:
+  schema:
+    name: OpenAI
+  backendRef:
+    group: gateway.envoyproxy.io
+    kind: Backend
+    name: modal-api-qwen38-2-4t-a95b
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: BackendSecurityPolicy
+metadata:
+  name: modal-api-qwen38-2-4t-a95b-auth
+  namespace: ai-gateway
+spec:
+  targetRefs:
+    - group: aigateway.envoyproxy.io
+      kind: AIServiceBackend
+      name: modal-api-qwen38-2-4t-a95b
+  type: APIKey
+  apiKey:
+    secretRef:
+      name: modal-api-proxy-token
+---
+# Propagate x-session-id (fallback: x-github-run-id) into Modal-Routing-Affinity-Key
+# so multi-turn conversations reuse cached prompt prefixes on Modal shared endpoints.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyExtensionPolicy
+metadata:
+  name: agent-router-modal-affinity
+  namespace: ai-gateway
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: agent-router
+  lua:
+    - type: Inline
+      inline: |
+        function envoy_on_request(request_handle)
+          local h = request_handle:headers()
+          local model = h:get("x-ai-eg-model") or ""
+          if string.sub(model, 1, 6) == "modal/" and h:get("modal-routing-affinity-key") == nil then
+            local key = h:get("x-session-id") or h:get("x-github-run-id")
+            if key ~= nil and key ~= "" then
+              h:replace("modal-routing-affinity-key", key)
+            end
+          end
+        end

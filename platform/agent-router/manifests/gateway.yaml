@@ -20,6 +20,7 @@ spec:
         type: ClusterIP
         name: agent-router
       envoyDeployment:
+        replicas: 2
         container:
           resources:
             requests:

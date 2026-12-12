@@ -12,11 +12,21 @@ controller:
   arcVersion: ""
   arcControllerNamespace: arc-systems
   arcControllerServiceAccount: arc-gha-rs-controller
-  githubAuthImage: ghcr.io/wrossmorrow/agentrunner-github-auth:0.2.10
+  githubAuthImage: ghcr.io/wrossmorrow/agentrunner-github-auth:0.4.1
   imagePullPolicy: IfNotPresent
   leaderElect: false
   metricsBindAddress: ":8080"
   healthProbeBindAddress: ":8081"
+  decisionPointImage: ghcr.io/wrossmorrow/agentrunner-envoyegress-decision-point:0.2.0
+  kubernetesAPIEgressCIDRs:
+    - "172.16.0.0/28"
+  egressGateAddress: egress-gate.egress-gate.svc:8443
+  egressGateNamespace: egress-gate
+  egressGateCAConfigMap: egress-gate-ca
+  egressGateAudience: agentrunner-egress-gate
+  egressGateDnsServers:
+    - "169.254.20.10"
+    - "10.30.0.10"
 
 podSecurityContext:
   runAsNonRoot: true

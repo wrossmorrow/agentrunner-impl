@@ -1,0 +1,29 @@
+# Helm values for oci://ghcr.io/wrossmorrow/charts/usage-sink
+
+image:
+  repository: ghcr.io/wrossmorrow/agentrunner-usage-sink
+  tag: "0.4.1"
+  pullPolicy: IfNotPresent
+
+replicas: 1
+
+mode: "both"
+flushInterval: "60s"
+tmpSizeLimit: "512Mi"
+
+motherduck:
+  database: "k8s_agent_usage"
+  existingSecret: "usage-sink-motherduck"
+  existingSecretKey: "MOTHERDUCK_TOKEN"
+
+gateway:
+  namespace: "ai-gateway"
+
+# Sized for GKE Autopilot CPU:memory ratio constraints.
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: 500m
+    memory: 1Gi

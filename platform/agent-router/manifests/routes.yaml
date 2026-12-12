@@ -92,6 +92,39 @@ spec:
         backendRequest: 180s
       backendRefs:
         - name: qwen4-modal
+    - matches:
+        - headers:
+            - type: Exact
+              name: x-ai-eg-model
+              value: modal/inkling-2-small
+      timeouts:
+        request: 180s
+        backendRequest: 180s
+      backendRefs:
+        - name: modal-api-inkling-2-small
+          modelNameOverride: thinkingmachines/inkling-2-small
+    - matches:
+        - headers:
+            - type: Exact
+              name: x-ai-eg-model
+              value: modal/Qwen4-35B-A3B
+      timeouts:
+        request: 180s
+        backendRequest: 180s
+      backendRefs:
+        - name: modal-api-qwen4-35b-a3b
+          modelNameOverride: Qwen/Qwen4-35B-A3B
+    - matches:
+        - headers:
+            - type: Exact
+              name: x-ai-eg-model
+              value: modal/Qwen3.8-2.4T-A95B
+      timeouts:
+        request: 180s
+        backendRequest: 180s
+      backendRefs:
+        - name: modal-api-qwen38-2-4t-a95b
+          modelNameOverride: Qwen/Qwen3.8-2.4T-A95B
 ---
 # Allow >=180s for Modal scale-from-zero cold starts (~85s cached).
 apiVersion: gateway.envoyproxy.io/v1alpha1

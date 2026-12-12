@@ -1,0 +1,35 @@
+# Helm values for oci://ghcr.io/wrossmorrow/charts/envoyegress-proctor
+
+image:
+  repository: ghcr.io/wrossmorrow/agentrunner-envoyegress-proctor
+  tag: "0.2.0"
+  pullPolicy: IfNotPresent
+
+replicas: 2
+
+# GKE Autopilot private control-plane endpoint CIDR (172.16.0.2/32).
+apiServerCidr: "172.16.0.0/28"
+apiServerPort: 443
+
+# cert-manager PKI (10y proctor-ca -> 90d proctor-tls) + automatic ConfigMap/proctor-ca distribution.
+pki:
+  enabled: true
+
+tlsDistributionNamespaces:
+  - actions-runners
+  - interactive-sessions
+  - session-system
+
+serviceAccount:
+  name: proctor
+  adminName: egress-admin
+  approver: true
+
+# Sized for GKE Autopilot CPU:memory ratio constraints.
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

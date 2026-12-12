@@ -26,8 +26,11 @@ bump-agentrunner version:
     semver = r"[0-9]+\.[0-9]+\.[0-9]+(?:[.-][0-9A-Za-z.-]+)?"
     lang_prefix = r"(?:\d+(?:\.\d+)?-)?"
     targets = [
-        ("platform/justfile", r'(agentrunner-install version=")[^"]+(")', rf"\g<1>{ver}\g<2>"),
+        ("platform/justfile", r'((?:agentrunner|config-validator|usage-sink|egress-gate)-install version=")[^"]+(")', rf"\g<1>{ver}\g<2>"),
         ("platform/agentrunner/values.yaml", rf'(ghcr\.io/wrossmorrow/agentrunner-github-auth:){semver}', rf"\g<1>{ver}"),
+        ("platform/config-validator-mcp/values.yaml", r'(tag:\s*)"?[^\s"]+"?', rf'\g<1>"{ver}"'),
+        ("platform/usage-sink/values.yaml", r'(tag:\s*)"?[^\s"]+"?', rf'\g<1>"{ver}"'),
+        ("platform/egress-gate/values.yaml", r'(tag:\s*)"?[^\s"]+"?', rf'\g<1>"{ver}"'),
         ("README.md", rf"(agentrunner-(?:github-auth|golang):{lang_prefix}){semver}", rf"\g<1>{ver}"),
     ]
     for path in sorted(glob.glob("runners/toolchains/*.yaml")):
@@ -50,10 +53,13 @@ bump-agentrunner version:
     just platform check
     just runners check
 
-# Bump agentrunner version, validate manifests, and roll out controller + toolchains
+# Bump agentrunner version, validate manifests, and roll out controller, add-ons, and toolchains
 upgrade-agentrunner version:
     just bump-agentrunner {{version}}
     just platform agentrunner-install
+    just platform config-validator-install
+    just platform usage-sink-install
+    just platform egress-gate-install
     just runners apply-toolchains
     kubectl rollout status deployment/agentrunner-controller -n agentrunner-system --timeout=2m
 

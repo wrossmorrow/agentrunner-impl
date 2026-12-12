@@ -6,6 +6,7 @@ config:
     extensionApis:
       enableEnvoyPatchPolicy: true
       enableBackend: true
+      enableLua: true
     extensionManager:
       hooks:
         xdsTranslator:

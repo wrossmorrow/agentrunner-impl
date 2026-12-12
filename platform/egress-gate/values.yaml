@@ -1,0 +1,48 @@
+# Helm values for oci://ghcr.io/wrossmorrow/charts/egress-gate
+
+image:
+  repository: ghcr.io/wrossmorrow/agentrunner-egress-gate
+  tag: "0.4.1"
+  pullPolicy: IfNotPresent
+
+replicas: 2
+
+allowedNamespaces: "actions-runners,interactive-sessions"
+
+# Admit ARC runners in actions-runners + interactive sandboxes in interactive-sessions.
+peerNamespaceLabelKey: kubernetes.io/metadata.name
+peerNamespaceLabelValue: actions-runners
+
+extraIngressPeers:
+  - podSelector:
+      app.kubernetes.io/component: sandbox
+    namespaceSelector:
+      kubernetes.io/metadata.name: interactive-sessions
+
+# GKE NodeLocal DNSCache alongside kube-system.
+dnsAllowCidrs:
+  - "169.254.20.10/32"
+
+# GKE Autopilot private control-plane endpoint CIDR (172.16.0.2/32).
+apiServerCidr: "172.16.0.0/28"
+apiServerPorts:
+  - 6443
+  - 443
+
+pki:
+  enabled: true
+
+tlsDistributionNamespaces:
+  - actions-runners
+  - interactive-sessions
+
+# Sized for GKE Autopilot CPU:memory ratio constraints.
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+    ephemeral-storage: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+    ephemeral-storage: 128Mi

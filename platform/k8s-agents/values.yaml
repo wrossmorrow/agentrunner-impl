@@ -62,11 +62,26 @@ githubWebhook:
 
 sandbox:
   imageRepository: ghcr.io/wrossmorrow
-  imageTag: "0.0.55"
+  imageTag: "0.0.60"
   gatewayEndpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
   gatewaySecretName: agent-gateway-token
   idlePauseSeconds: 1200
   modelCatalogConfigMap: session-model-catalog
+  egress:
+    backend: envoy
+    approvals: rpc
+    grantTTL: 1h
+    envoyImage: envoyproxy/envoy:v1.40-latest
+    decisionPointImage: ghcr.io/wrossmorrow/agentrunner-envoyegress-decision-point:0.2.0
+    proctorAddress: agentrunner-envoyegress.agentrunner-egress.svc.cluster.local:8443
+    gateAddress: egress-gate.egress-gate.svc:8443
+    gateCAConfigMap: egress-gate-ca
+    gateAudience: agentrunner-egress-gate
+    gateDNSServers:
+      - "169.254.20.10"
+      - "10.30.0.10"
+    kubernetesApiCidrs:
+      - "172.16.0.0/28"
   githubApp:
     enabled: true
     secretName: interactive-github-app
@@ -74,6 +89,10 @@ sandbox:
     createConfigMap: true
     appId: "5432851"
     installationId: "174275683"
+
+egressGrantNamespaces:
+  - interactive-sessions
+  - actions-runners
 
 modelCatalog:
   gatewayEndpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
@@ -105,6 +124,22 @@ modelCatalog:
       contextWindow: 131072
       maxTokens: 32768
     - provider: gateway
+      id: modal/Qwen4-35B-A3B
+      name: Qwen 4 35B A3B (Modal API)
+      reasoning: true
+      input:
+        - text
+      contextWindow: 131072
+      maxTokens: 32768
+    - provider: gateway
+      id: modal/Qwen3.8-2.4T-A95B
+      name: Qwen 3.8 2.4T A95B (Modal API)
+      reasoning: true
+      input:
+        - text
+      contextWindow: 131072
+      maxTokens: 32768
+    - provider: gateway
       id: RecursiveSI/flint
       name: Flint
       reasoning: false
@@ -124,6 +159,15 @@ modelCatalog:
     - provider: gateway
       id: harness-hub/Inkling-2-Mini-pi-adapted
       name: Inkling 2 Mini (pi-adapted)
+      reasoning: true
+      input:
+        - text
+        - image
+      contextWindow: 131072
+      maxTokens: 32768
+    - provider: gateway
+      id: modal/inkling-2-small
+      name: Inkling 2 Small (Modal API)
       reasoning: true
       input:
         - text

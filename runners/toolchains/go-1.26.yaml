@@ -3,22 +3,23 @@ kind: AgenticRunnerToolchain
 metadata:
   name: go-1.26
 spec:
-  image: ghcr.io/wrossmorrow/agentrunner-golang:1.26-0.2.10
+  image: ghcr.io/wrossmorrow/agentrunner-golang:1.26-0.4.1
   resources:
     requests:
       cpu: "2"
       memory: "4Gi"
-      ephemeral-storage: "7Gi"
+      ephemeral-storage: "6Gi"
     limits:
       cpu: "4"
       memory: "8Gi"
-      ephemeral-storage: "7Gi"
+      ephemeral-storage: "6Gi"
   egressAllowlist:
     - proxy.golang.org
     - storage.googleapis.com
     - sum.golang.org
     - buf.build
     - api.buf.build
+    - raw.githubusercontent.com
   agentsMd: |
     Toolchain: Go 1.26, golangci-lint, protoc, buf, git, gh.
     Prefer `go test -race ./...` when validating Go changes.

@@ -15,6 +15,7 @@ spec:
   buildCacheRef:
     name: shared-build-cache
     subPath: rust
+    readOnly: true
   agent:
     harness: pi
     model: harness-hub/Inkling-2-Mini-pi-adapted
@@ -25,6 +26,9 @@ spec:
       - Qwen/Qwen3.8-27B
       - harness-hub/Qwen3.8-27B-pi-adapted
       - Qwen/Qwen4-35B-A3B
+      - modal/inkling-2-small
+      - modal/Qwen4-35B-A3B
+      - modal/Qwen3.8-2.4T-A95B
     gateway:
       endpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
       authSecretRef:
@@ -40,6 +44,9 @@ spec:
       configMapName: org-review-policy
     githubAppSecretRef:
       name: review-bot-app-key
+    runAuthSecretRef:
+      name: agentrunner-run-auth-token
+      key: token
     sessionSink:
       endpoint: http://session-hub.session-system.svc.cluster.local:8788/internal/archive
       authSecretRef:
@@ -81,6 +88,9 @@ spec:
       configMapName: release-notes-policy
     githubAppSecretRef:
       name: release-bot-app
+    runAuthSecretRef:
+      name: agentrunner-run-auth-token
+      key: token
     sessionSink:
       endpoint: http://session-hub.session-system.svc.cluster.local:8788/internal/archive
       authSecretRef:
@@ -115,6 +125,9 @@ spec:
       - Qwen/Qwen3.8-27B
       - harness-hub/Qwen3.8-27B-pi-adapted
       - Qwen/Qwen4-35B-A3B
+      - modal/inkling-2-small
+      - modal/Qwen4-35B-A3B
+      - modal/Qwen3.8-2.4T-A95B
     gateway:
       endpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
       authSecretRef:
@@ -130,6 +143,9 @@ spec:
       configMapName: org-author-policy
     githubAppSecretRef:
       name: author-bot-app
+    runAuthSecretRef:
+      name: agentrunner-run-auth-token
+      key: token
     sessionSink:
       endpoint: http://session-hub.session-system.svc.cluster.local:8788/internal/archive
       authSecretRef:
