@@ -12,7 +12,7 @@ controller:
   arcVersion: ""
   arcControllerNamespace: arc-systems
   arcControllerServiceAccount: arc-gha-rs-controller
-  githubAuthImage: ghcr.io/wrossmorrow/agentrunner-github-auth:0.4.1
+  githubAuthImage: ghcr.io/wrossmorrow/agentrunner-github-auth:0.6.4
   imagePullPolicy: IfNotPresent
   leaderElect: false
   metricsBindAddress: ":8080"
@@ -27,6 +27,7 @@ controller:
   egressGateDnsServers:
     - "169.254.20.10"
     - "10.30.0.10"
+  ghBroker: true
 
 podSecurityContext:
   runAsNonRoot: true

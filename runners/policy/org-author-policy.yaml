@@ -9,4 +9,6 @@ data:
 
     Never emit a plain-text message announcing your next step without calling a tool; only end without a tool call when emitting the final JSON result.
 
+    Do not mutate `.git/config` (e.g. `git config core.editor`, hooks, or remotes) — the post-run git safety guardrail blocks runs with modified `.git/config` keys; pass per-command env vars such as `GIT_EDITOR=true` instead.
+
     Finish well within your turn budget: once your edits and checks pass (or if you must decline due to a blocker), stop exploring and output ONLY a single raw JSON object (no prose preamble, headings, markdown lists, or code fences).

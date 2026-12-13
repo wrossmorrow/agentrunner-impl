@@ -89,6 +89,7 @@ spec:
       configMapName: release-notes-policy
     githubAppSecretRef:
       name: release-bot-app
+    githubBrokerMode: release-draft
     runAuthSecretRef:
       name: agentrunner-run-auth-token
       key: token
@@ -134,7 +135,7 @@ spec:
       authSecretRef:
         name: agent-gateway-token-interactive-coding-kubernetes
     limits:
-      maxTurns: 100
+      maxTurns: 1000
       maxDuration: 30m
       maxCostUsd: 2.00
       contextWindow: 131072

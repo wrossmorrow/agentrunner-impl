@@ -62,13 +62,15 @@ githubWebhook:
 
 sandbox:
   imageRepository: ghcr.io/wrossmorrow
-  imageTag: "0.0.60"
+  imageTag: "0.0.65"
   gatewayEndpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
   gatewaySecretName: agent-gateway-token
   idlePauseSeconds: 1200
   modelCatalogConfigMap: session-model-catalog
   egress:
     backend: envoy
+    dynamicGrants:
+      enabled: true
     approvals: rpc
     grantTTL: 1h
     envoyImage: envoyproxy/envoy:v1.40-latest
@@ -93,6 +95,12 @@ sandbox:
 egressGrantNamespaces:
   - interactive-sessions
   - actions-runners
+
+k8sEventNamespaces:
+  - interactive-sessions
+  - actions-runners
+  - session-system
+  - ai-gateway
 
 modelCatalog:
   gatewayEndpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1

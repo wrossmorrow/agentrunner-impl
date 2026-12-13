@@ -17,6 +17,8 @@ spec:
     - hard
     - timeo=600
     - retrans=2
+    - nocto
+    - actimeo=300
   nfs:
     server: "10.10.15.221"
     path: "/srv/nfs/cache"

@@ -88,6 +88,7 @@ spec:
       configMapName: release-notes-policy
     githubAppSecretRef:
       name: release-bot-app
+    githubBrokerMode: release-draft
     runAuthSecretRef:
       name: agentrunner-run-auth-token
       key: token

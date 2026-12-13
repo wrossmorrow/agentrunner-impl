@@ -1,0 +1,148 @@
+# In-cluster HTTP build cache (bazel-remote) backed by a fast RWO SSD PVC.
+# Designed for Go GOCACHEPROG (and later Rust sccache / Gradle / Bazel) without
+# NFSv4 small-file metadata/lock contention.
+#
+# Service endpoint:
+#   http://bazel-remote.build-cache.svc.cluster.local:8080
+#
+# Note on read-only vs read-write enforcement:
+#   When ready to enforce server-side RO/RW separation between -review and -author
+#   runners, mount an htpasswd Secret and add:
+#     --htpasswd_file=/etc/bazel-remote/htpasswd
+#     --allow_unauthenticated_reads
+#   so -review pods can GET warm artifacts without credentials while only -author
+#   pods (with credentials injected via Envoy) can PUT.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: bazel-remote
+  namespace: build-cache
+  labels:
+    app.kubernetes.io/name: bazel-remote
+    app.kubernetes.io/part-of: agentrunner-platform
+spec:
+  serviceName: bazel-remote
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: bazel-remote
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: bazel-remote
+        app.kubernetes.io/part-of: agentrunner-platform
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bazel-remote
+          image: buchgr/bazel-remote-cache:v2.6.4
+          imagePullPolicy: IfNotPresent
+          args:
+            - --dir=/data
+            - --max_size=25
+            - --http_address=0.0.0.0:8080
+            - --grpc_address=none
+            - --storage_mode=zstd
+            - --disable_http_ac_validation
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /status
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /status
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          # Guaranteed QoS and GKE Autopilot-compliant 1:2 CPU:memory ratio.
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+          volumeMounts:
+            - name: cache-data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: cache-data
+        labels:
+          app.kubernetes.io/name: bazel-remote
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: standard-rwo
+        resources:
+          requests:
+            storage: 30Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bazel-remote
+  namespace: build-cache
+  labels:
+    app.kubernetes.io/name: bazel-remote
+    app.kubernetes.io/part-of: agentrunner-platform
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: bazel-remote
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+---
+# Air-gapped: allow HTTP ingress only from ARC runners and interactive sandboxes,
+# and deny all egress (pure local-disk cache server).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: bazel-remote-isolation
+  namespace: build-cache
+  labels:
+    app.kubernetes.io/name: bazel-remote
+    app.kubernetes.io/part-of: agentrunner-platform
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: bazel-remote
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: actions-runners
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: interactive-sessions
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress: []
