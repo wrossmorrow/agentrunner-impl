@@ -33,7 +33,7 @@ arc-install version="0.11.0":
     helm "${args[@]}"
 
 # Install or upgrade agentrunner-controller (including CRDs)
-agentrunner-install version="0.6.4":
+agentrunner-install version="0.7.0":
     helm show crds \
         oci://ghcr.io/wrossmorrow/charts/agentrunner-controller \
         --version {{version}} \
@@ -63,7 +63,7 @@ cnpg-install version="":
     kubectl wait --timeout=3m -n cnpg-system deployment --all --for=condition=Available
 
 # Install or upgrade k8s-agents (session-hub + sandbox RBAC/configs)
-k8s-agents-install version="0.0.65":
+k8s-agents-install version="0.0.66":
     kubectl apply -f k8s-agents/manifests/
     helm upgrade --install k8s-agents \
         oci://ghcr.io/wrossmorrow/charts/k8s-agents \
@@ -166,6 +166,7 @@ infisical-apply:
     kubectl apply -f agent-router/manifests/namespace.yaml
     kubectl apply -f ingress/manifests/namespace.yaml
     kubectl apply -f config-validator-mcp/manifests/namespace.yaml
+    kubectl apply -f build-cache/manifests/namespace.yaml
     kubectl apply -f infisical/manifests/
 
 # Install or upgrade cert-manager with Gateway API support
@@ -185,7 +186,7 @@ ingress-apply:
     kubectl rollout status deployment/oauth2-proxy -n public-ingress --timeout=3m
 
 # Install or upgrade air-gapped config-validator-mcp add-on (envoy, kubeconform, helm, actionlint)
-config-validator-install version="0.6.4":
+config-validator-install version="0.7.0":
     helm upgrade --install config-validator-mcp \
         oci://ghcr.io/wrossmorrow/charts/config-validator-mcp \
         --version {{version}} \
@@ -195,7 +196,7 @@ config-validator-install version="0.6.4":
     kubectl rollout status deployment/config-validator-mcp -n config-validator-mcp --timeout=3m
 
 # Install or upgrade Envoy ALS usage-sink add-on (in ai-gateway)
-usage-sink-install version="0.6.4":
+usage-sink-install version="0.7.0":
     helm upgrade --install usage-sink \
         oci://ghcr.io/wrossmorrow/charts/usage-sink \
         --version {{version}} \
@@ -215,7 +216,7 @@ proctor-install version="0.2.0":
     kubectl rollout status deployment/agentrunner-envoyegress -n agentrunner-egress --timeout=3m
 
 # Install or upgrade EGR-01 egress-gate (cert-manager PKI, Deployment, NetworkPolicy, and CA distribution)
-egress-gate-install version="0.6.4":
+egress-gate-install version="0.7.0":
     helm upgrade --install egress-gate \
         oci://ghcr.io/wrossmorrow/charts/egress-gate \
         --version {{version}} \

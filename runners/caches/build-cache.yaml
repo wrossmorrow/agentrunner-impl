@@ -45,3 +45,10 @@ metadata:
 spec:
   persistentVolumeClaim:
     claimName: runner-build-cache
+  remote:
+    http:
+      endpoint: http://bazel-remote.build-cache.svc.cluster.local:8080
+      authSecretRef:
+        name: build-cache-write-token
+        key: token
+      authScheme: basic

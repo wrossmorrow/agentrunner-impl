@@ -5,13 +5,10 @@
 # Service endpoint:
 #   http://bazel-remote.build-cache.svc.cluster.local:8080
 #
-# Note on read-only vs read-write enforcement:
-#   When ready to enforce server-side RO/RW separation between -review and -author
-#   runners, mount an htpasswd Secret and add:
-#     --htpasswd_file=/etc/bazel-remote/htpasswd
-#     --allow_unauthenticated_reads
-#   so -review pods can GET warm artifacts without credentials while only -author
-#   pods (with credentials injected via Envoy) can PUT.
+# Read-only vs read-write enforcement:
+#   --htpasswd_file + --allow_unauthenticated_reads lets -review pods GET warm
+#   artifacts without credentials while requiring Basic auth (injected by Envoy
+#   from actions-runners/build-cache-write-token) on -author pods for PUT.
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -53,6 +50,8 @@ spec:
             - --grpc_address=none
             - --storage_mode=zstd
             - --disable_http_ac_validation
+            - --htpasswd_file=/etc/bazel-remote/htpasswd
+            - --allow_unauthenticated_reads
           ports:
             - name: http
               containerPort: 8080
@@ -86,6 +85,14 @@ spec:
           volumeMounts:
             - name: cache-data
               mountPath: /data
+            - name: htpasswd
+              mountPath: /etc/bazel-remote
+              readOnly: true
+      volumes:
+        - name: htpasswd
+          secret:
+            secretName: bazel-remote-htpasswd
+            defaultMode: 0440
   volumeClaimTemplates:
     - metadata:
         name: cache-data
