@@ -54,6 +54,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.ver.outputs.version }}
+          SOURCE_SHA: ${{ github.event.client_payload.sha }}
+          SOURCE_RUN_URL: ${{ github.event.client_payload.run_url }}
         run: |
           set -euo pipefail
           if git diff --quiet; then
@@ -70,6 +72,13 @@ jobs:
           git push --force-with-lease origin "$branch"
 
           if ! gh pr view "$branch" --json number >/dev/null 2>&1; then
+            extra=""
+            if [[ -n "$SOURCE_SHA" ]]; then
+              extra="${extra}"$'\n'"- Source commit: \`${SOURCE_SHA}\`"
+            fi
+            if [[ -n "$SOURCE_RUN_URL" ]]; then
+              extra="${extra}"$'\n'"- Source build: ${SOURCE_RUN_URL}"
+            fi
             gh pr create \
               --base main \
               --head "$branch" \
@@ -78,7 +87,7 @@ jobs:
           Automated bump triggered by \`wrossmorrow/interactive-coding-kubernetes\` release [v${VERSION}](https://github.com/wrossmorrow/interactive-coding-kubernetes/releases/tag/v${VERSION}).
 
           - Verified OCI chart \`oci://ghcr.io/wrossmorrow/charts/k8s-agents:${VERSION}\` renders cleanly with \`platform/k8s-agents/values.yaml\`.
-          - Merging this PR triggers \`.github/workflows/deploy-k8s-agents.yaml\` on the in-cluster \`agentrunner-impl-deploy-k8s-agents\` ARC runner.
+          - Merging this PR triggers \`.github/workflows/deploy-k8s-agents.yaml\` on the in-cluster \`agentrunner-impl-deploy-k8s-agents\` ARC runner.${extra}
           EOF
           )"
           fi
