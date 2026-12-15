@@ -8,7 +8,7 @@ check:
     #!/usr/bin/env bash
     set -euo pipefail
     ruby -ryaml -e '
-      files = Dir.glob("{arc,agentrunner,agent-router,build-cache,cnpg,config-validator-mcp,deploy-runner,egress-gate,envoyegress-proctor,infisical,ingress,k8s-agents,usage-sink}/**/*.yaml").sort
+      files = Dir.glob("{arc,agentrunner,agent-router,build-cache,cnpg,config-validator-mcp,deploy-runner,egress-gate,envoyegress-proctor,infisical,ingress,k8s-agents,mcp-gateway,usage-sink}/**/*.yaml").sort
       abort("No YAML files found") if files.empty?
       files.each do |f|
         YAML.load_stream(File.read(f))
@@ -33,7 +33,7 @@ arc-install version="0.11.0":
     helm "${args[@]}"
 
 # Install or upgrade agentrunner-controller (including CRDs)
-agentrunner-install version="0.9.1":
+agentrunner-install version="0.10.2":
     helm show crds \
         oci://ghcr.io/wrossmorrow/charts/agentrunner-controller \
         --version {{version}} \
@@ -169,6 +169,7 @@ infisical-apply:
     kubectl apply -f agent-router/manifests/namespace.yaml
     kubectl apply -f ingress/manifests/namespace.yaml
     kubectl apply -f config-validator-mcp/manifests/namespace.yaml
+    kubectl apply -f mcp-gateway/manifests/namespace.yaml
     kubectl apply -f build-cache/manifests/namespace.yaml
     kubectl apply -f deploy-runner/manifests/namespace.yaml
     kubectl apply -f infisical/manifests/
@@ -190,7 +191,7 @@ ingress-apply:
     kubectl rollout status deployment/oauth2-proxy -n public-ingress --timeout=3m
 
 # Install or upgrade air-gapped config-validator-mcp add-on (envoy, kubeconform, helm, actionlint)
-config-validator-install version="0.9.1":
+config-validator-install version="0.10.2":
     helm upgrade --install config-validator-mcp \
         oci://ghcr.io/wrossmorrow/charts/config-validator-mcp \
         --version {{version}} \
@@ -200,7 +201,7 @@ config-validator-install version="0.9.1":
     kubectl rollout status deployment/config-validator-mcp -n config-validator-mcp --timeout=3m
 
 # Install or upgrade Envoy ALS usage-sink add-on (in ai-gateway)
-usage-sink-install version="0.9.1":
+usage-sink-install version="0.10.2":
     helm upgrade --install usage-sink \
         oci://ghcr.io/wrossmorrow/charts/usage-sink \
         --version {{version}} \
@@ -210,7 +211,7 @@ usage-sink-install version="0.9.1":
     kubectl rollout status deployment/usage-sink -n ai-gateway --timeout=3m
 
 # Install or upgrade central agentrunner-egress-proctor (CRD + TLS + cert-manager PKI + CA distribution)
-proctor-install version="0.9.1":
+proctor-install version="0.10.2":
     helm show crds \
         oci://ghcr.io/wrossmorrow/charts/agentrunner-egress-proctor \
         --version {{version}} \
@@ -224,7 +225,7 @@ proctor-install version="0.9.1":
     kubectl rollout status deployment/agentrunner-envoyegress -n agentrunner-egress --timeout=3m
 
 # Install or upgrade EGR-01 egress-gate (cert-manager PKI, Deployment, NetworkPolicy, and CA distribution)
-egress-gate-install version="0.9.1":
+egress-gate-install version="0.10.2":
     helm upgrade --install egress-gate \
         oci://ghcr.io/wrossmorrow/charts/egress-gate \
         --version {{version}} \
@@ -232,6 +233,21 @@ egress-gate-install version="0.9.1":
         --create-namespace \
         -f egress-gate/values.yaml
     kubectl rollout status deployment/egress-gate -n egress-gate --timeout=3m
+
+# Install or upgrade agentrunner-mcp-gateway (ToolGrant CRD, TokenReview auth, upstream MCP router)
+mcp-gateway-install version="0.10.2":
+    kubectl apply -f mcp-gateway/manifests/namespace.yaml
+    helm show crds \
+        oci://ghcr.io/wrossmorrow/charts/agentrunner-mcp-gateway \
+        --version {{version}} \
+        | kubectl apply --server-side --force-conflicts -f -
+    helm upgrade --install mcp-gateway \
+        oci://ghcr.io/wrossmorrow/charts/agentrunner-mcp-gateway \
+        --version {{version}} \
+        --namespace mcp-gateway \
+        --create-namespace \
+        -f mcp-gateway/values.yaml
+    kubectl rollout status deployment/agentrunner-mcp-gateway -n mcp-gateway --timeout=3m
 
 # Install or upgrade in-cluster bazel-remote HTTP build cache (GOCACHEPROG / sccache)
 build-cache-install:
@@ -263,4 +279,5 @@ status:
     kubectl get pods,svc,networkpolicy -n config-validator-mcp
     kubectl get pods,svc,certificate -n agentrunner-egress
     kubectl get pods,svc,certificate,networkpolicy -n egress-gate
+    kubectl get pods,svc,networkpolicy -n mcp-gateway
     kubectl get pods,svc,pvc,networkpolicy -n build-cache

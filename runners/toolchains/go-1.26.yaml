@@ -3,7 +3,7 @@ kind: AgenticRunnerToolchain
 metadata:
   name: go-1.26
 spec:
-  image: ghcr.io/wrossmorrow/agentrunner-golang:1.26-0.9.1
+  image: ghcr.io/wrossmorrow/agentrunner-golang:1.26-0.10.2
   resources:
     requests:
       cpu: "2"

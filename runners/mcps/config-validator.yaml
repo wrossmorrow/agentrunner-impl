@@ -4,10 +4,9 @@ metadata:
   name: config-validator
   namespace: actions-runners
 spec:
-  url: http://config-validator-mcp.config-validator-mcp.svc.cluster.local:8080/mcp
-  authSecretRef:
-    name: config-validator-mcp-token
-    key: token
+  url: http://agentrunner-mcp-gateway.mcp-gateway.svc.cluster.local:8443/mcp
+  projectedToken:
+    audience: agentrunner-mcp-gateway
   agentsMd: |
     ## Config validators (config-validator MCP server)
 
