@@ -46,6 +46,11 @@ sessionSink:
   secretKey: token
   optional: true
 
+deploymentIngest:
+  secretName: deployment-ingest-token
+  secretKey: token
+  optional: true
+
 mcp:
   tokensSecretName: session-history-mcp-tokens
   tokensSecretKey: mcp-tokens.json
@@ -74,7 +79,7 @@ sandbox:
     approvals: rpc
     grantTTL: 1h
     envoyImage: envoyproxy/envoy:v1.40-latest
-    decisionPointImage: ghcr.io/wrossmorrow/agentrunner-egress-decision-point:0.9.0
+    decisionPointImage: ghcr.io/wrossmorrow/agentrunner-egress-decision-point:0.9.1
     proctorAddress: agentrunner-envoyegress.agentrunner-egress.svc.cluster.local:8443
     gateAddress: egress-gate.egress-gate.svc:8443
     gateCAConfigMap: egress-gate-ca
@@ -102,6 +107,18 @@ k8sEventNamespaces:
   - actions-runners
   - session-system
   - ai-gateway
+
+deployWatch:
+  wrossmorrow/interactive-coding-kubernetes:
+    environment: prod
+    namespace: session-system
+    kind: deployment
+    name: session-hub
+  wrossmorrow/github-agent-runner:
+    environment: prod
+    namespace: agentrunner-system
+    kind: deployment
+    name: agentrunner-controller
 
 modelCatalog:
   gatewayEndpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
@@ -209,6 +226,7 @@ networkPolicy:
     - public-ingress
   internalIngressNamespaces:
     - actions-runners
+    - deploy-runners
 
 resources:
   requests:

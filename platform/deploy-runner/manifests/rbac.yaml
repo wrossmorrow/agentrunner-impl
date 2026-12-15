@@ -81,7 +81,9 @@ rules:
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
   - apiGroups: ["rbac.authorization.k8s.io"]
     resources: ["roles", "rolebindings"]
-    resourceNames: ["session-hub-k8s-events"]
+    resourceNames:
+      - session-hub-k8s-events
+      - session-hub-deploy-watch
     verbs: ["get", "list", "watch", "update", "patch", "delete", "escalate", "bind"]
   - apiGroups: ["rbac.authorization.k8s.io"]
     resources: ["roles", "rolebindings"]
@@ -193,6 +195,35 @@ kind: RoleBinding
 metadata:
   name: k8s-agents-deployer
   namespace: ai-gateway
+subjects:
+  - kind: ServiceAccount
+    name: k8s-agents-deployer
+    namespace: deploy-runners
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: k8s-agents-deployer
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: k8s-agents-deployer
+  namespace: agentrunner-system
+rules:
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    resourceNames:
+      - session-hub-deploy-watch
+    verbs: ["get", "list", "watch", "update", "patch", "delete", "escalate", "bind"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: k8s-agents-deployer
+  namespace: agentrunner-system
 subjects:
   - kind: ServiceAccount
     name: k8s-agents-deployer

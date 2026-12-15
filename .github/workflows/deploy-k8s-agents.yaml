@@ -30,10 +30,106 @@ jobs:
 
       - uses: azure/setup-kubectl@v4
 
-      - name: Upgrade k8s-agents Helm release
-        run: just platform k8s-agents-upgrade
-
-      - name: Verify session-hub pods
+      - name: Resolve target version and post deploying record
+        id: meta
         run: |
+          set -euo pipefail
+          ver="$(grep -E '^k8s-agents-upgrade version=' platform/justfile | sed -E 's/.*"([^"]+)".*/\1/')"
+          started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "started_at=$started_at" >> "$GITHUB_OUTPUT"
+          echo "run_url=$run_url" >> "$GITHUB_OUTPUT"
+
+          if [[ -n "${DEPLOYMENT_INGEST_TOKEN:-}" ]]; then
+            payload="$(python3 -c 'import json,sys; print(json.dumps({
+              "repo": "wrossmorrow/interactive-coding-kubernetes",
+              "tag": "v" + sys.argv[1],
+              "version": sys.argv[1],
+              "environment": "prod",
+              "status": "deploying",
+              "run_url": sys.argv[2],
+              "started_at": sys.argv[3],
+            }))' "$ver" "$run_url" "$started_at")"
+            curl -fsS --max-time 5 -X POST \
+              -H "Authorization: Bearer ${DEPLOYMENT_INGEST_TOKEN}" \
+              -H "Content-Type: application/json" \
+              -d "$payload" \
+              http://session-hub.session-system.svc.cluster.local:8788/internal/deployments \
+              || echo "::warning::failed to post deploying record (non-fatal)"
+          fi
+
+      - name: Upgrade k8s-agents Helm release
+        id: upgrade
+        run: |
+          set -euo pipefail
+          t0="$(date +%s%3N)"
+          just platform k8s-agents-upgrade
+          t1="$(date +%s%3N)"
+          rev="$(helm history k8s-agents -n session-system --max 1 -o json | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["revision"])')"
+          echo "duration_ms=$((t1 - t0))" >> "$GITHUB_OUTPUT"
+          echo "helm_revision=$rev" >> "$GITHUB_OUTPUT"
+
+      - name: Verify session-hub pods and /healthz
+        id: verify
+        run: |
+          set -euo pipefail
+          t0="$(date +%s%3N)"
+          curl -fsS --max-time 5 http://session-hub.session-system.svc.cluster.local:8788/healthz
+          t1="$(date +%s%3N)"
+          echo "duration_ms=$((t1 - t0))" >> "$GITHUB_OUTPUT"
           kubectl get pods -n session-system -l app.kubernetes.io/name=session-hub -o wide
           helm status k8s-agents -n session-system
+
+      - name: Post final deployment record
+        if: always() && steps.meta.outputs.version != ''
+        run: |
+          set -euo pipefail
+          if [[ -z "${DEPLOYMENT_INGEST_TOKEN:-}" ]]; then
+            echo "DEPLOYMENT_INGEST_TOKEN not set; skipping deployment record."
+            exit 0
+          fi
+          ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          upgrade_ok="${{ steps.upgrade.outcome == 'success' }}"
+          verify_ok="${{ steps.verify.outcome == 'success' }}"
+          if [[ "$upgrade_ok" == "true" && "$verify_ok" == "true" ]]; then
+            status="verified"
+          else
+            status="failed"
+          fi
+          payload="$(python3 -c 'import json,sys
+          ver, run_url, started_at, ended_at, status, rev, u_ok, u_ms, v_ok, v_ms = sys.argv[1:]
+          rec = {
+            "repo": "wrossmorrow/interactive-coding-kubernetes",
+            "tag": "v" + ver,
+            "version": ver,
+            "environment": "prod",
+            "status": status,
+            "run_url": run_url,
+            "started_at": started_at,
+            "ended_at": ended_at,
+            "checks": [
+              {"name": "helm-upgrade", "ok": u_ok == "true", "duration_ms": int(u_ms or 0)},
+              {"name": "healthz", "ok": v_ok == "true", "duration_ms": int(v_ms or 0)},
+            ],
+          }
+          if rev:
+            rec["helm_revision"] = int(rev)
+          print(json.dumps(rec))
+          ' \
+            "${{ steps.meta.outputs.version }}" \
+            "${{ steps.meta.outputs.run_url }}" \
+            "${{ steps.meta.outputs.started_at }}" \
+            "$ended_at" \
+            "$status" \
+            "${{ steps.upgrade.outputs.helm_revision }}" \
+            "$upgrade_ok" \
+            "${{ steps.upgrade.outputs.duration_ms }}" \
+            "$verify_ok" \
+            "${{ steps.verify.outputs.duration_ms }}")"
+          curl -fsS --max-time 5 -X POST \
+            -H "Authorization: Bearer ${DEPLOYMENT_INGEST_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d "$payload" \
+            http://session-hub.session-system.svc.cluster.local:8788/internal/deployments \
+            || echo "::warning::failed to post final deployment record (non-fatal)"
