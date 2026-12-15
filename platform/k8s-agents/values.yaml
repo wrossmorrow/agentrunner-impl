@@ -62,7 +62,7 @@ githubWebhook:
 
 sandbox:
   imageRepository: ghcr.io/wrossmorrow
-  imageTag: "0.0.66"
+  imageTag: "0.0.71"
   gatewayEndpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
   gatewaySecretName: agent-gateway-token
   idlePauseSeconds: 1200
@@ -74,7 +74,7 @@ sandbox:
     approvals: rpc
     grantTTL: 1h
     envoyImage: envoyproxy/envoy:v1.40-latest
-    decisionPointImage: ghcr.io/wrossmorrow/agentrunner-envoyegress-decision-point:0.2.0
+    decisionPointImage: ghcr.io/wrossmorrow/agentrunner-egress-decision-point:0.9.0
     proctorAddress: agentrunner-envoyegress.agentrunner-egress.svc.cluster.local:8443
     gateAddress: egress-gate.egress-gate.svc:8443
     gateCAConfigMap: egress-gate-ca

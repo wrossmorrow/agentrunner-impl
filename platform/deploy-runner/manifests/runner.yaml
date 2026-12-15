@@ -1,0 +1,120 @@
+# Plain ARC v2 AutoscalingRunnerSet for deterministic k8s-agents Helm upgrades.
+# Runs ONLY on main-branch deploy workflows in wrossmorrow/agentrunner-impl (never PRs).
+# Scales to 0 when idle; listener is pinned to 50m/64Mi for minimal GKE Autopilot footprint.
+apiVersion: actions.github.com/v1alpha1
+kind: AutoscalingRunnerSet
+metadata:
+  name: agentrunner-impl-deploy-k8s-agents
+  namespace: deploy-runners
+  labels:
+    actions.github.com/scale-set: agentrunner-impl-deploy-k8s-agents
+    app.kubernetes.io/component: runner-scale-set
+    app.kubernetes.io/name: k8s-agents-deployer
+    app.kubernetes.io/part-of: gha-rs
+    app.kubernetes.io/version: "0.11.0"
+spec:
+  githubConfigUrl: https://github.com/wrossmorrow/agentrunner-impl
+  githubConfigSecret: arc-github-auth
+  runnerScaleSetName: agentrunner-impl-deploy-k8s-agents
+  minRunners: 0
+  maxRunners: 1
+  listenerTemplate:
+    spec:
+      containers:
+        - name: listener
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+              ephemeral-storage: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+              ephemeral-storage: "64Mi"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: k8s-agents-deployer
+        app.kubernetes.io/part-of: agentrunner-platform
+    spec:
+      serviceAccountName: k8s-agents-deployer
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: runner
+          image: ghcr.io/actions/actions-runner:latest
+          command: ["/home/runner/run.sh"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+              ephemeral-storage: "2Gi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+              ephemeral-storage: "2Gi"
+---
+# Restrict deploy runner pods:
+#   - Default-deny all ingress
+#   - Egress only to cluster DNS (:53), private GKE API server (172.16.0.0/28:443),
+#     and public HTTPS (:443 minus RFC1918/IMDS) for GitHub Actions & GHCR OCI charts.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: k8s-agents-deployer-isolation
+  namespace: deploy-runners
+  labels:
+    app.kubernetes.io/name: k8s-agents-deployer
+    app.kubernetes.io/part-of: agentrunner-platform
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: k8s-agents-deployer
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 169.254.20.10/32
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 172.16.0.0/28
+      ports:
+        - protocol: TCP
+          port: 443
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 100.64.0.0/10
+      ports:
+        - protocol: TCP
+          port: 443

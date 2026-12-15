@@ -1,0 +1,84 @@
+name: Bump k8s-agents
+
+on:
+  repository_dispatch:
+    types: [k8s-agents-released]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "k8s-agents version to bump to (e.g. 0.0.71)"
+        required: true
+        type: string
+
+concurrency:
+  group: bump-k8s-agents
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: extractions/setup-just@v3
+
+      - uses: azure/setup-helm@v4
+
+      - name: Resolve and verify version
+        id: ver
+        env:
+          RAW_VERSION: ${{ github.event.client_payload.version || inputs.version }}
+        run: |
+          set -euo pipefail
+          ver="${RAW_VERSION#v}"
+          if [[ ! "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid version: '${RAW_VERSION}'" >&2
+            exit 1
+          fi
+          helm show chart oci://ghcr.io/wrossmorrow/charts/k8s-agents --version "$ver" > /dev/null
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+
+      - name: Bump k8s-agents version and validate
+        run: |
+          just bump-k8s-agents "${{ steps.ver.outputs.version }}"
+          helm template k8s-agents oci://ghcr.io/wrossmorrow/charts/k8s-agents \
+            --version "${{ steps.ver.outputs.version }}" \
+            --namespace session-system \
+            -f platform/k8s-agents/values.yaml > /dev/null
+
+      - name: Open bump PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then
+            echo "Already on k8s-agents ${VERSION}; nothing to bump."
+            exit 0
+          fi
+
+          branch="bot/bump-k8s-agents-${VERSION}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add platform/justfile platform/k8s-agents/values.yaml
+          git commit -m "chore(k8s-agents): bump to v${VERSION}"
+          git push --force-with-lease origin "$branch"
+
+          if ! gh pr view "$branch" --json number >/dev/null 2>&1; then
+            gh pr create \
+              --base main \
+              --head "$branch" \
+              --title "chore(k8s-agents): bump to v${VERSION}" \
+              --body "$(cat <<EOF
+          Automated bump triggered by \`wrossmorrow/interactive-coding-kubernetes\` release [v${VERSION}](https://github.com/wrossmorrow/interactive-coding-kubernetes/releases/tag/v${VERSION}).
+
+          - Verified OCI chart \`oci://ghcr.io/wrossmorrow/charts/k8s-agents:${VERSION}\` renders cleanly with \`platform/k8s-agents/values.yaml\`.
+          - Merging this PR triggers \`.github/workflows/deploy-k8s-agents.yaml\` on the in-cluster \`agentrunner-impl-deploy-k8s-agents\` ARC runner.
+          EOF
+          )"
+          fi

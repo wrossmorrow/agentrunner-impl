@@ -1,8 +1,8 @@
-# Helm values for oci://ghcr.io/wrossmorrow/charts/envoyegress-proctor
+# Helm values for oci://ghcr.io/wrossmorrow/charts/agentrunner-egress-proctor
 
 image:
-  repository: ghcr.io/wrossmorrow/agentrunner-envoyegress-proctor
-  tag: "0.2.0"
+  repository: ghcr.io/wrossmorrow/agentrunner-egress-proctor
+  tag: "0.9.0"
   pullPolicy: IfNotPresent
 
 replicas: 2

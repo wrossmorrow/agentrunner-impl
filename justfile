@@ -26,11 +26,13 @@ bump-agentrunner version:
     semver = r"[0-9]+\.[0-9]+\.[0-9]+(?:[.-][0-9A-Za-z.-]+)?"
     lang_prefix = r"(?:\d+(?:\.\d+)?-)?"
     targets = [
-        ("platform/justfile", r'((?:agentrunner|config-validator|usage-sink|egress-gate)-install version=")[^"]+(")', rf"\g<1>{ver}\g<2>"),
-        ("platform/agentrunner/values.yaml", rf'(ghcr\.io/wrossmorrow/agentrunner-github-auth:){semver}', rf"\g<1>{ver}"),
+        ("platform/justfile", r'((?:agentrunner|config-validator|usage-sink|egress-gate|proctor)-install version=")[^"]+(")', rf"\g<1>{ver}\g<2>"),
+        ("platform/agentrunner/values.yaml", rf'(ghcr\.io/wrossmorrow/agentrunner-(?:github-auth|egress-decision-point):){semver}', rf"\g<1>{ver}"),
+        ("platform/k8s-agents/values.yaml", rf'(ghcr\.io/wrossmorrow/agentrunner-egress-decision-point:){semver}', rf"\g<1>{ver}"),
         ("platform/config-validator-mcp/values.yaml", r'(tag:\s*)"?[^\s"]+"?', rf'\g<1>"{ver}"'),
         ("platform/usage-sink/values.yaml", r'(tag:\s*)"?[^\s"]+"?', rf'\g<1>"{ver}"'),
         ("platform/egress-gate/values.yaml", r'(tag:\s*)"?[^\s"]+"?', rf'\g<1>"{ver}"'),
+        ("platform/envoyegress-proctor/values.yaml", r'(tag:\s*)"?[^\s"]+"?', rf'\g<1>"{ver}"'),
         ("README.md", rf"(agentrunner-(?:github-auth|golang):{lang_prefix}){semver}", rf"\g<1>{ver}"),
     ]
     for path in sorted(glob.glob("runners/toolchains/*.yaml")):
@@ -57,6 +59,7 @@ bump-agentrunner version:
 upgrade-agentrunner version:
     just bump-agentrunner {{version}}
     just platform agentrunner-install
+    just platform proctor-install
     just platform config-validator-install
     just platform usage-sink-install
     just platform egress-gate-install
@@ -80,7 +83,7 @@ bump-k8s-agents version:
 
     ver = os.environ["K8S_AGENTS_VER"]
     targets = [
-        ("platform/justfile", r'(k8s-agents-install version=")[^"]+(")', rf"\g<1>{ver}\g<2>"),
+        ("platform/justfile", r'(k8s-agents-(?:install|upgrade) version=")[^"]+(")', rf"\g<1>{ver}\g<2>"),
         ("platform/k8s-agents/values.yaml", r'(imageTag:\s*)"?[^\s"]+"?', rf'\g<1>"{ver}"'),
     ]
 

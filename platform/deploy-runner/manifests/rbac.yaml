@@ -1,0 +1,203 @@
+# Least-privilege RBAC for the k8s-agents deploy runner.
+# Scoped strictly to the resources managed by the k8s-agents Helm chart:
+#   - session-system: Deployment, Service, ServiceAccount, ConfigMap, NetworkPolicy,
+#                     Helm release Secrets, and session-hub-k8s-events Role/RoleBinding
+#   - interactive-sessions: sandbox ServiceAccount, ConfigMaps, and session-hub Roles/RoleBindings
+#   - actions-runners & ai-gateway: only the named session-hub-* Roles/RoleBindings
+# Zero cluster-scoped permissions and zero access to Secrets outside session-system.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: k8s-agents-deployer
+  namespace: deploy-runners
+  labels:
+    app.kubernetes.io/name: k8s-agents-deployer
+    app.kubernetes.io/part-of: agentrunner-platform
+---
+# Grants ARC v2's controller (arc-systems/arc-gha-rs-controller) permission to
+# manage runner pods, secrets, and listener RBAC inside deploy-runners.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: agentrunner-impl-deploy-k8s-agents-arc-manager
+  namespace: deploy-runners
+  labels:
+    actions.github.com/scale-set: agentrunner-impl-deploy-k8s-agents
+    app.kubernetes.io/part-of: agentrunner-platform
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["create", "delete", "get"]
+  - apiGroups: [""]
+    resources: ["pods/status"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create", "delete", "get", "list", "patch", "update"]
+  - apiGroups: [""]
+    resources: ["serviceaccounts"]
+    verbs: ["create", "delete", "get", "patch", "update"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: agentrunner-impl-deploy-k8s-agents-arc-manager
+  namespace: deploy-runners
+  labels:
+    actions.github.com/scale-set: agentrunner-impl-deploy-k8s-agents
+    app.kubernetes.io/part-of: agentrunner-platform
+subjects:
+  - kind: ServiceAccount
+    name: arc-gha-rs-controller
+    namespace: arc-systems
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: agentrunner-impl-deploy-k8s-agents-arc-manager
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: k8s-agents-deployer
+  namespace: session-system
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["services", "serviceaccounts", "configmaps"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    resourceNames: ["session-hub-k8s-events"]
+    verbs: ["get", "list", "watch", "update", "patch", "delete", "escalate", "bind"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: k8s-agents-deployer
+  namespace: session-system
+subjects:
+  - kind: ServiceAccount
+    name: k8s-agents-deployer
+    namespace: deploy-runners
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: k8s-agents-deployer
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: k8s-agents-deployer
+  namespace: interactive-sessions
+rules:
+  - apiGroups: [""]
+    resources: ["serviceaccounts", "configmaps"]
+    resourceNames:
+      - k8s-agents-session-hub-decision-point
+      - interactive-github-app-config
+      - session-model-catalog
+    verbs: ["get", "list", "watch", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["serviceaccounts", "configmaps"]
+    verbs: ["create"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    resourceNames:
+      - session-hub-sandbox-manager
+      - session-hub-egress-grants
+      - session-hub-k8s-events
+      - k8s-agents-session-hub-agentrunner-envoyegress-decision-point
+    verbs: ["get", "list", "watch", "update", "patch", "delete", "escalate", "bind"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: k8s-agents-deployer
+  namespace: interactive-sessions
+subjects:
+  - kind: ServiceAccount
+    name: k8s-agents-deployer
+    namespace: deploy-runners
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: k8s-agents-deployer
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: k8s-agents-deployer
+  namespace: actions-runners
+rules:
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    resourceNames:
+      - session-hub-egress-grants
+      - session-hub-k8s-events
+    verbs: ["get", "list", "watch", "update", "patch", "delete", "escalate", "bind"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: k8s-agents-deployer
+  namespace: actions-runners
+subjects:
+  - kind: ServiceAccount
+    name: k8s-agents-deployer
+    namespace: deploy-runners
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: k8s-agents-deployer
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: k8s-agents-deployer
+  namespace: ai-gateway
+rules:
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    resourceNames:
+      - session-hub-k8s-events
+    verbs: ["get", "list", "watch", "update", "patch", "delete", "escalate", "bind"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: k8s-agents-deployer
+  namespace: ai-gateway
+subjects:
+  - kind: ServiceAccount
+    name: k8s-agents-deployer
+    namespace: deploy-runners
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: k8s-agents-deployer

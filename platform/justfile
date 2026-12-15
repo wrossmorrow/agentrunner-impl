@@ -8,7 +8,7 @@ check:
     #!/usr/bin/env bash
     set -euo pipefail
     ruby -ryaml -e '
-      files = Dir.glob("{arc,agentrunner,agent-router,build-cache,cnpg,config-validator-mcp,egress-gate,envoyegress-proctor,infisical,ingress,k8s-agents,usage-sink}/**/*.yaml").sort
+      files = Dir.glob("{arc,agentrunner,agent-router,build-cache,cnpg,config-validator-mcp,deploy-runner,egress-gate,envoyegress-proctor,infisical,ingress,k8s-agents,usage-sink}/**/*.yaml").sort
       abort("No YAML files found") if files.empty?
       files.each do |f|
         YAML.load_stream(File.read(f))
@@ -33,7 +33,7 @@ arc-install version="0.11.0":
     helm "${args[@]}"
 
 # Install or upgrade agentrunner-controller (including CRDs)
-agentrunner-install version="0.7.0":
+agentrunner-install version="0.9.0":
     helm show crds \
         oci://ghcr.io/wrossmorrow/charts/agentrunner-controller \
         --version {{version}} \
@@ -63,13 +63,16 @@ cnpg-install version="":
     kubectl wait --timeout=3m -n cnpg-system deployment --all --for=condition=Available
 
 # Install or upgrade k8s-agents (session-hub + sandbox RBAC/configs)
-k8s-agents-install version="0.0.66":
+k8s-agents-install version="0.0.71":
     kubectl apply -f k8s-agents/manifests/
+    just k8s-agents-upgrade {{version}}
+
+# Upgrade only the k8s-agents Helm release (used by least-privilege deploy runner)
+k8s-agents-upgrade version="0.0.71":
     helm upgrade --install k8s-agents \
         oci://ghcr.io/wrossmorrow/charts/k8s-agents \
         --version {{version}} \
         --namespace session-system \
-        --create-namespace \
         -f k8s-agents/values.yaml
     kubectl rollout status deployment/session-hub -n session-system --timeout=3m
 
@@ -186,7 +189,7 @@ ingress-apply:
     kubectl rollout status deployment/oauth2-proxy -n public-ingress --timeout=3m
 
 # Install or upgrade air-gapped config-validator-mcp add-on (envoy, kubeconform, helm, actionlint)
-config-validator-install version="0.7.0":
+config-validator-install version="0.9.0":
     helm upgrade --install config-validator-mcp \
         oci://ghcr.io/wrossmorrow/charts/config-validator-mcp \
         --version {{version}} \
@@ -196,7 +199,7 @@ config-validator-install version="0.7.0":
     kubectl rollout status deployment/config-validator-mcp -n config-validator-mcp --timeout=3m
 
 # Install or upgrade Envoy ALS usage-sink add-on (in ai-gateway)
-usage-sink-install version="0.7.0":
+usage-sink-install version="0.9.0":
     helm upgrade --install usage-sink \
         oci://ghcr.io/wrossmorrow/charts/usage-sink \
         --version {{version}} \
@@ -205,10 +208,14 @@ usage-sink-install version="0.7.0":
         -f usage-sink/values.yaml
     kubectl rollout status deployment/usage-sink -n ai-gateway --timeout=3m
 
-# Install or upgrade central agentrunner-envoyegress proctor (TLS + cert-manager PKI + CA distribution)
-proctor-install version="0.2.0":
+# Install or upgrade central agentrunner-egress-proctor (CRD + TLS + cert-manager PKI + CA distribution)
+proctor-install version="0.9.0":
+    helm show crds \
+        oci://ghcr.io/wrossmorrow/charts/agentrunner-egress-proctor \
+        --version {{version}} \
+        | kubectl apply --server-side --force-conflicts -f -
     helm upgrade --install envoyegress-proctor \
-        oci://ghcr.io/wrossmorrow/charts/envoyegress-proctor \
+        oci://ghcr.io/wrossmorrow/charts/agentrunner-egress-proctor \
         --version {{version}} \
         --namespace agentrunner-egress \
         --create-namespace \
@@ -216,7 +223,7 @@ proctor-install version="0.2.0":
     kubectl rollout status deployment/agentrunner-envoyegress -n agentrunner-egress --timeout=3m
 
 # Install or upgrade EGR-01 egress-gate (cert-manager PKI, Deployment, NetworkPolicy, and CA distribution)
-egress-gate-install version="0.7.0":
+egress-gate-install version="0.9.0":
     helm upgrade --install egress-gate \
         oci://ghcr.io/wrossmorrow/charts/egress-gate \
         --version {{version}} \
@@ -230,6 +237,14 @@ build-cache-install:
     kubectl apply -f build-cache/manifests/namespace.yaml
     kubectl apply -f build-cache/manifests/
     kubectl rollout status statefulset/bazel-remote -n build-cache --timeout=3m
+
+# Install or upgrade scoped ARC v2 deploy runner for k8s-agents
+deploy-runner-install:
+    kubectl apply -f deploy-runner/manifests/namespace.yaml
+    kubectl apply -f deploy-runner/manifests/secret.yaml
+    kubectl apply -f deploy-runner/manifests/rbac.yaml
+    kubectl apply -f deploy-runner/manifests/runner.yaml
+    kubectl get autoscalingrunnerset -n deploy-runners
 
 # Install all platform charts and apply Agent Router manifests
 sync: arc-install agentrunner-install gateway-install gateway-routes

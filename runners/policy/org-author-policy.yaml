@@ -11,4 +11,6 @@ data:
 
     Do not mutate `.git/config` (e.g. `git config core.editor`, hooks, or remotes) — the post-run git safety guardrail blocks runs with modified `.git/config` keys; pass per-command env vars such as `GIT_EDITOR=true` instead.
 
+    Never run recursive `grep`/`find` across `$GOMODCACHE`, `$CARGO_HOME`, `/home/runner/_work/_cache`, or `/` — those live on shared NFS or huge trees and will time out the run; if you need to inspect a dependency, target the specific module directory (`go list -m -f '{{.Dir}}' <module>`).
+
     Finish well within your turn budget: once your edits and checks pass (or if you must decline due to a blocker), stop exploring and output ONLY a single raw JSON object (no prose preamble, headings, markdown lists, or code fences).

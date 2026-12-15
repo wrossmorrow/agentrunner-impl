@@ -1,0 +1,39 @@
+name: Deploy k8s-agents
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - platform/k8s-agents/values.yaml
+      - platform/justfile
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-k8s-agents
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: agentrunner-impl-deploy-k8s-agents
+    environment: production
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: extractions/setup-just@v3
+
+      - uses: azure/setup-helm@v4
+
+      - uses: azure/setup-kubectl@v4
+
+      - name: Upgrade k8s-agents Helm release
+        run: just platform k8s-agents-upgrade
+
+      - name: Verify session-hub pods
+        run: |
+          kubectl get pods -n session-system -l app.kubernetes.io/name=session-hub -o wide
+          helm status k8s-agents -n session-system
