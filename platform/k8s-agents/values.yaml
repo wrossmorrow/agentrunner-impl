@@ -214,6 +214,15 @@ modelCatalog:
         - image
       contextWindow: 1000000
       maxTokens: 65536
+    - provider: gateway
+      id: gemini-4-neon
+      name: Gemini 4 Neon
+      reasoning: true
+      input:
+        - text
+        - image
+      contextWindow: 1000000
+      maxTokens: 65536
 
 publicUrl: "https://sessions.wrossmorrow.org"
 
