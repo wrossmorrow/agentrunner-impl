@@ -65,6 +65,11 @@ githubWebhook:
   existingSecret: session-hub-github-webhook
   secretKey: secret
 
+notify:
+  existingSecret: session-hub-slack-webhook
+  secretKey: webhook-url
+  optional: true
+
 sandbox:
   imageRepository: ghcr.io/wrossmorrow
   imageTag: "0.0.74"

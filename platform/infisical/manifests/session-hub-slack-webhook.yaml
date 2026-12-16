@@ -1,0 +1,22 @@
+# Syncs /session-hub/slack-webhook (key: webhook-url) from Infisical (agentrunner-s-qn-8, prod)
+# into session-system/session-hub-slack-webhook for outbound Slack notifications.
+apiVersion: secrets.infisical.com/v1beta1
+kind: InfisicalStaticSecret
+metadata:
+  name: session-hub-slack-webhook
+  namespace: session-system
+spec:
+  infisicalAuthRef:
+    name: infisical-universal-auth
+    namespace: infisical-operator-system
+  syncOptions:
+    refreshInterval: 60s
+  sources:
+    - projectId: "6f51f69d-3bdb-46cf-af78-6e095c3502b1"
+      environmentSlug: "prod"
+      secretPath: "/session-hub/slack-webhook"
+  targets:
+    - name: session-hub-slack-webhook
+      namespace: session-system
+      kind: Secret
+      creationPolicy: Owner
