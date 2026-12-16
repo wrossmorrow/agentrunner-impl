@@ -64,6 +64,9 @@ spec:
               app.kubernetes.io/name: session-hub
         - podSelector:
             matchLabels:
+              app.kubernetes.io/name: session-hub-ingestor
+        - podSelector:
+            matchLabels:
               cnpg.io/cluster: session-hub-db
       ports:
         - protocol: TCP

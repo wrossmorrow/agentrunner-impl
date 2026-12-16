@@ -4,6 +4,9 @@ fullnameOverride: session-hub
 
 hub:
   replicas: 2
+  ingestor:
+    enabled: true
+    replicas: 1
   tokenSigningKey:
     existingSecret: session-hub-token-signing-key
     secretKey: signing-key
