@@ -51,7 +51,7 @@ jobs:
               "run_url": sys.argv[2],
               "started_at": sys.argv[3],
             }))' "$ver" "$run_url" "$started_at")"
-            curl -fsS --max-time 5 -X POST \
+            curl --fail-with-body -sS --max-time 5 -X POST \
               -H "Authorization: Bearer ${DEPLOYMENT_INGEST_TOKEN}" \
               -H "Content-Type: application/json" \
               -d "$payload" \
@@ -127,7 +127,7 @@ jobs:
             "${{ steps.upgrade.outputs.duration_ms }}" \
             "$verify_ok" \
             "${{ steps.verify.outputs.duration_ms }}")"
-          curl -fsS --max-time 5 -X POST \
+          curl --fail-with-body -sS --max-time 5 -X POST \
             -H "Authorization: Bearer ${DEPLOYMENT_INGEST_TOKEN}" \
             -H "Content-Type: application/json" \
             -d "$payload" \
