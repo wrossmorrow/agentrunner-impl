@@ -35,8 +35,8 @@ spec:
       authSecretRef:
         name: agent-gateway-token-interactive-coding-kubernetes
     limits:
-      maxTurns: 100
-      maxDuration: 20m
+      maxTurns: 500
+      maxDuration: 30m
       maxCostUsd: 2.00
       contextWindow: 131072
       maxTokens: 32768
@@ -80,8 +80,8 @@ spec:
       authSecretRef:
         name: agent-gateway-token-interactive-coding-kubernetes
     limits:
-      maxTurns: 40
-      maxDuration: 10m
+      maxTurns: 100
+      maxDuration: 15m
       maxCostUsd: 2.00
       contextWindow: 131072
       maxTokens: 32768
