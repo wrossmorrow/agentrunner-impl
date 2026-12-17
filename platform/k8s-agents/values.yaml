@@ -64,6 +64,10 @@ wakeup:
   githubAppSecretName: interactive-github-app
   githubAppKeyFile: private-key.pem
 
+autoRerun:
+  kinds: "review,suggest"
+  maxAttempts: 2
+
 githubWebhook:
   existingSecret: session-hub-github-webhook
   secretKey: secret
