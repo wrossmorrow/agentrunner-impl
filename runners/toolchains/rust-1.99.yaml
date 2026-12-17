@@ -3,7 +3,7 @@ kind: AgenticRunnerToolchain
 metadata:
   name: rust-1.99
 spec:
-  image: ghcr.io/wrossmorrow/agentrunner-rust:1.99-0.10.2
+  image: ghcr.io/wrossmorrow/agentrunner-rust:1.99-0.11.1
   resources:
     requests:
       cpu: "2"
