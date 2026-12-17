@@ -1,0 +1,45 @@
+# Syncs /session-hub/slack-bot (keys: bot-token, app-token) and
+# /session-hub/internal-dispatch (key: token) from Infisical (agentrunner-s-qn-8, prod)
+# into session-system for Slack Bot Token threading, Socket Mode commands, and
+# ingestor -> web internal session dispatch.
+apiVersion: secrets.infisical.com/v1beta1
+kind: InfisicalStaticSecret
+metadata:
+  name: session-hub-slack-bot
+  namespace: session-system
+spec:
+  infisicalAuthRef:
+    name: infisical-universal-auth
+    namespace: infisical-operator-system
+  syncOptions:
+    refreshInterval: 60s
+  sources:
+    - projectId: "6f51f69d-3bdb-46cf-af78-6e095c3502b1"
+      environmentSlug: "prod"
+      secretPath: "/session-hub/slack-bot"
+  targets:
+    - name: session-hub-slack-bot
+      namespace: session-system
+      kind: Secret
+      creationPolicy: Owner
+---
+apiVersion: secrets.infisical.com/v1beta1
+kind: InfisicalStaticSecret
+metadata:
+  name: session-hub-internal-dispatch
+  namespace: session-system
+spec:
+  infisicalAuthRef:
+    name: infisical-universal-auth
+    namespace: infisical-operator-system
+  syncOptions:
+    refreshInterval: 60s
+  sources:
+    - projectId: "6f51f69d-3bdb-46cf-af78-6e095c3502b1"
+      environmentSlug: "prod"
+      secretPath: "/session-hub/internal-dispatch"
+  targets:
+    - name: session-hub-internal-dispatch
+      namespace: session-system
+      kind: Secret
+      creationPolicy: Owner

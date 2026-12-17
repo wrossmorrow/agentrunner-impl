@@ -72,6 +72,16 @@ notify:
   existingSecret: session-hub-slack-webhook
   secretKey: webhook-url
   optional: true
+  slack:
+    botTokenSecret: session-hub-slack-bot
+    botTokenSecretKey: bot-token
+    appTokenSecret: session-hub-slack-bot
+    appTokenSecretKey: app-token
+    channel: "C0CSZTPR474"
+    allowedUsers: "U0BNV9YG999"
+
+webInternalUrl: "http://session-hub.session-system.svc.cluster.local:8788"
+webInternalDispatchTokenSecret: session-hub-internal-dispatch
 
 sandbox:
   imageRepository: ghcr.io/wrossmorrow
