@@ -90,7 +90,7 @@ webInternalDispatchTokenSecret: session-hub-internal-dispatch
 
 sandbox:
   imageRepository: ghcr.io/wrossmorrow
-  imageTag: "0.0.83"
+  imageTag: "0.0.84"
   gatewayEndpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
   gatewaySecretName: agent-gateway-token
   idlePauseSeconds: 1200
