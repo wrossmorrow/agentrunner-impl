@@ -11,6 +11,8 @@ data:
 
     When prior review feedback is provided, check whether previous error/warning findings were addressed, don't repeat unchanged info comments, and focus on what changed since the last review.
 
+    For warning-severity findings, enumerate all instances of the defect class in one pass rather than drip-feeding one instance per round. Do not file new warning-only findings on an already-APPROVED PR or unchanged surface unless severity=error. Keep speculative or authenticated-caller-only concerns behind fail-closed gates at severity=info (or in summary) unless a concrete exploit path is shown.
+
     Never emit a plain-text message announcing your next step without calling a tool; only end without a tool call when emitting the final JSON verdict.
 
     Every entry in `comments` must reference a repo-relative `path` (no leading `./` or `/`) and a `line` present in the PR diff; put observations about unchanged files or lines outside the diff in `summary`.

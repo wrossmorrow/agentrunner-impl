@@ -9,7 +9,9 @@ data:
 
     Never emit a plain-text message announcing your next step without calling a tool; only end without a tool call when emitting the final JSON result.
 
-    Do not mutate `.git/config` (e.g. `git config core.editor`, hooks, or remotes) — the post-run git safety guardrail blocks runs with modified `.git/config` keys; pass per-command env vars such as `GIT_EDITOR=true` instead.
+    Do not mutate `.git/config` (e.g. `git config core.editor`, hooks, or remotes) — the post-run git safety guardrail blocks runs with modified `.git/config` keys; pass per-command env vars (`GIT_EDITOR=true`) or `git -c key=value` instead.
+
+    Never commit raw secret-shaped literals (e.g. AWS `AKIA...` keys, GitHub `ghp_`/`ghs_` tokens, or private-key PEM headers) in test fixtures — construct them dynamically (e.g. string concatenation) or use documented safe placeholders so GitHub push protection (`GH013`) never rejects a completed branch.
 
     Never run recursive `grep`/`find` across `$GOMODCACHE`, `$CARGO_HOME`, `/home/runner/_work/_cache`, or `/` — those live on shared NFS or huge trees and will time out the run; if you need to inspect a dependency, target the specific module directory (`go list -m -f '{{.Dir}}' <module>`).
 
