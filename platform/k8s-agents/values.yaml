@@ -141,7 +141,7 @@ deployWatch:
 modelCatalog:
   gatewayEndpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
   defaultProvider: gateway
-  defaultModel: Qwen/Qwen3.8-27B
+  defaultModel: modal/Qwen4-35B-A3B
   models:
     - provider: gateway
       id: Qwen/Qwen3.8-27B
