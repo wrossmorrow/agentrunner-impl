@@ -69,7 +69,7 @@ githubWebhook:
   secretKey: secret
 
 notify:
-  filters: "needs-attention,egress_denied,deployment_updated,pr_opened,pr_review,pr_merged"
+  filters: "issue_created,solve_started,planner_turn_end,needs-attention,egress_denied,deployment_updated,pr_opened,pr_review,pr_merged"
   existingSecret: session-hub-slack-webhook
   secretKey: webhook-url
   optional: true
