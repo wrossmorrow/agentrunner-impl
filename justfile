@@ -28,6 +28,7 @@ bump-agentrunner version:
     targets = [
         ("platform/justfile", r'((?:agentrunner|config-validator|usage-sink|egress-gate|proctor|mcp-gateway)-install version=")[^"]+(")', rf"\g<1>{ver}\g<2>"),
         ("platform/agentrunner/values.yaml", rf'(ghcr\.io/wrossmorrow/agentrunner-(?:github-auth|egress-decision-point):){semver}', rf"\g<1>{ver}"),
+        ("platform/ci-runners/manifests/runner.yaml", rf'(ghcr\.io/wrossmorrow/agentrunner-golang:{lang_prefix}){semver}', rf"\g<1>{ver}"),
         ("platform/k8s-agents/values.yaml", rf'(ghcr\.io/wrossmorrow/agentrunner-egress-decision-point:){semver}', rf"\g<1>{ver}"),
         ("platform/config-validator-mcp/values.yaml", r'(tag:\s*)"?[^\s"]+"?', rf'\g<1>"{ver}"'),
         ("platform/usage-sink/values.yaml", r'(tag:\s*)"?[^\s"]+"?', rf'\g<1>"{ver}"'),
@@ -65,6 +66,7 @@ upgrade-agentrunner version:
     just platform usage-sink-install
     just platform egress-gate-install
     just platform mcp-gateway-install
+    just platform ci-runners-install
     just runners apply-toolchains
     kubectl rollout status deployment/agentrunner-controller -n agentrunner-system --timeout=2m
 
