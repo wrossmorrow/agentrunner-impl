@@ -1,0 +1,54 @@
+# Least-privilege RBAC for the ci-runners namespace.
+# The CI runner pods themselves have zero Kubernetes API permissions
+# (automountServiceAccountToken: false); only ARC v2's controller gets
+# namespace-scoped permissions to manage runner pods, secrets, and listener RBAC.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ick-ci
+  namespace: ci-runners
+  labels:
+    app.kubernetes.io/name: ick-ci
+    app.kubernetes.io/part-of: agentrunner-platform
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ick-ci-arc-manager
+  namespace: ci-runners
+  labels:
+    actions.github.com/scale-set: ick-ci
+    app.kubernetes.io/part-of: agentrunner-platform
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["create", "delete", "get"]
+  - apiGroups: [""]
+    resources: ["pods/status"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create", "delete", "get", "list", "patch", "update"]
+  - apiGroups: [""]
+    resources: ["serviceaccounts"]
+    verbs: ["create", "delete", "get", "patch", "update"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ick-ci-arc-manager
+  namespace: ci-runners
+  labels:
+    actions.github.com/scale-set: ick-ci
+    app.kubernetes.io/part-of: agentrunner-platform
+subjects:
+  - kind: ServiceAccount
+    name: arc-gha-rs-controller
+    namespace: arc-systems
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ick-ci-arc-manager

@@ -149,6 +149,9 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: interactive-sessions
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ci-runners
       ports:
         - protocol: TCP
           port: 8080

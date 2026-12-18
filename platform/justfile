@@ -8,7 +8,7 @@ check:
     #!/usr/bin/env bash
     set -euo pipefail
     ruby -ryaml -e '
-      files = Dir.glob("{arc,agentrunner,agent-router,build-cache,cnpg,config-validator-mcp,deploy-runner,egress-gate,envoyegress-proctor,infisical,ingress,k8s-agents,mcp-gateway,usage-sink}/**/*.yaml").sort
+      files = Dir.glob("{arc,agentrunner,agent-router,build-cache,ci-runners,cnpg,config-validator-mcp,deploy-runner,egress-gate,envoyegress-proctor,infisical,ingress,k8s-agents,mcp-gateway,usage-sink}/**/*.yaml").sort
       abort("No YAML files found") if files.empty?
       files.each do |f|
         YAML.load_stream(File.read(f))
@@ -262,6 +262,16 @@ deploy-runner-install:
     kubectl apply -f deploy-runner/manifests/rbac.yaml
     kubectl apply -f deploy-runner/manifests/runner.yaml
     kubectl get autoscalingrunnerset -n deploy-runners
+
+# Install or upgrade isolated ARC v2 CI runners (with bazel-remote + NFS GOMODCACHE)
+ci-runners-install:
+    kubectl apply -f build-cache/manifests/bazel-remote.yaml
+    kubectl apply -f ci-runners/manifests/namespace.yaml
+    kubectl apply -f ci-runners/manifests/secret.yaml
+    kubectl apply -f ci-runners/manifests/rbac.yaml
+    kubectl apply -f ci-runners/manifests/cache-pvc.yaml
+    kubectl apply -f ci-runners/manifests/runner.yaml
+    kubectl get autoscalingrunnerset -n ci-runners
 
 # Install all platform charts and apply Agent Router manifests
 sync: arc-install agentrunner-install gateway-install gateway-routes

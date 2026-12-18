@@ -1,0 +1,196 @@
+# Plain ARC v2 AutoscalingRunnerSet for interactive-coding-kubernetes CI checks.
+# Copies Go 1.26 + gocacheprog + just + helm + actionlint from agentrunner-golang
+# so build-cache keys match author/review pods 100% while keeping the official
+# actions-runner runtime container. Uses unauthenticated read-only GOCACHEPROG
+# against in-cluster bazel-remote and shared NFS GOMODCACHE.
+apiVersion: actions.github.com/v1alpha1
+kind: AutoscalingRunnerSet
+metadata:
+  name: ick-ci
+  namespace: ci-runners
+  labels:
+    actions.github.com/scale-set: ick-ci
+    app.kubernetes.io/component: runner-scale-set
+    app.kubernetes.io/name: ick-ci
+    app.kubernetes.io/part-of: gha-rs
+    app.kubernetes.io/version: "0.11.0"
+spec:
+  githubConfigUrl: https://github.com/wrossmorrow/interactive-coding-kubernetes
+  githubConfigSecret: arc-github-auth
+  runnerScaleSetName: ick-ci
+  minRunners: 0
+  maxRunners: 4
+  listenerTemplate:
+    spec:
+      containers:
+        - name: listener
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+              ephemeral-storage: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+              ephemeral-storage: "64Mi"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ick-ci
+        app.kubernetes.io/part-of: agentrunner-platform
+    spec:
+      serviceAccountName: ick-ci
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: copy-tools
+          image: ghcr.io/wrossmorrow/agentrunner-golang:1.26-0.11.2
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              mkdir -p /opt/ci-tools/bin
+              cp -a /usr/local/go /opt/ci-tools/go
+              cp -a /usr/local/bin/gocacheprog /usr/local/bin/just /usr/local/bin/helm /usr/local/bin/actionlint /opt/ci-tools/bin/
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+              ephemeral-storage: "1Gi"
+            limits:
+              cpu: "1"
+              memory: "512Mi"
+              ephemeral-storage: "1Gi"
+          volumeMounts:
+            - name: ci-tools
+              mountPath: /opt/ci-tools
+      containers:
+        - name: runner
+          image: ghcr.io/actions/actions-runner:latest
+          command: ["/home/runner/run.sh"]
+          env:
+            - name: PATH
+              value: "/opt/ci-tools/go/bin:/opt/ci-tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            - name: GOROOT
+              value: "/opt/ci-tools/go"
+            - name: GOCACHE
+              value: "/tmp/go-build"
+            - name: GOMODCACHE
+              value: "/home/runner/_work/_cache/go-mod"
+            - name: GOCACHEPROG
+              value: "/opt/ci-tools/bin/gocacheprog"
+            - name: GOCACHEPROG_ENDPOINT
+              value: "http://bazel-remote.build-cache.svc.cluster.local:8080"
+            - name: GOCACHEPROG_DIR
+              value: "/tmp/gocacheprog"
+            - name: GOCACHEPROG_READ_ONLY
+              value: "true"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: "2"
+              memory: "4Gi"
+              ephemeral-storage: "6Gi"
+            limits:
+              cpu: "4"
+              memory: "8Gi"
+              ephemeral-storage: "6Gi"
+          volumeMounts:
+            - name: ci-tools
+              mountPath: /opt/ci-tools
+              readOnly: true
+            - name: build-cache
+              mountPath: /home/runner/_work/_cache
+              subPath: go
+      volumes:
+        - name: ci-tools
+          emptyDir: {}
+        - name: build-cache
+          persistentVolumeClaim:
+            claimName: ci-runner-build-cache
+---
+# Restrict CI runner pods:
+#   - Default-deny all ingress
+#   - Egress only to cluster DNS (:53), bazel-remote (:8080), NFS (:2049),
+#     and public HTTPS (:443 minus RFC1918/IMDS/CGNAT).
+#   - Zero access to session-system, ai-gateway, agentrunner-system, infisical,
+#     GKE API server, or GCE metadata.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ick-ci-isolation
+  namespace: ci-runners
+  labels:
+    app.kubernetes.io/name: ick-ci
+    app.kubernetes.io/part-of: agentrunner-platform
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ick-ci
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 169.254.20.10/32
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: build-cache
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: bazel-remote
+      ports:
+        - protocol: TCP
+          port: 8080
+    - to:
+        - ipBlock:
+            cidr: 10.10.15.221/32
+      ports:
+        - protocol: TCP
+          port: 2049
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 100.64.0.0/10
+      ports:
+        - protocol: TCP
+          port: 443
