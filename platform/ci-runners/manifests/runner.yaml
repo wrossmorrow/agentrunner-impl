@@ -50,16 +50,15 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       initContainers:
-        - name: copy-tools
-          image: ghcr.io/wrossmorrow/agentrunner-golang:1.26-0.11.2
+        - name: copy-runner
+          image: ghcr.io/actions/actions-runner:latest
           command:
             - /bin/sh
             - -c
             - |
               set -eu
-              mkdir -p /opt/ci-tools/bin
-              cp -a /usr/local/go /opt/ci-tools/go
-              cp -a /usr/local/bin/gocacheprog /usr/local/bin/just /usr/local/bin/helm /usr/local/bin/actionlint /opt/ci-tools/bin/
+              cp -a /home/runner/. /runner-bin/
+              mkdir -p /runner-bin/_work
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -75,23 +74,24 @@ spec:
               memory: "512Mi"
               ephemeral-storage: "1Gi"
           volumeMounts:
-            - name: ci-tools
-              mountPath: /opt/ci-tools
+            - name: runner-home
+              mountPath: /runner-bin
       containers:
         - name: runner
-          image: ghcr.io/actions/actions-runner:latest
+          image: ghcr.io/wrossmorrow/agentrunner-golang:1.26-0.11.2
           command: ["/home/runner/run.sh"]
+          workingDir: /home/runner
           env:
-            - name: PATH
-              value: "/opt/ci-tools/go/bin:/opt/ci-tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-            - name: GOROOT
-              value: "/opt/ci-tools/go"
+            - name: HOME
+              value: "/home/runner"
+            - name: DOTNET_SYSTEM_GLOBALIZATION_INVARIANT
+              value: "1"
             - name: GOCACHE
               value: "/tmp/go-build"
             - name: GOMODCACHE
               value: "/home/runner/_work/_cache/go-mod"
             - name: GOCACHEPROG
-              value: "/opt/ci-tools/bin/gocacheprog"
+              value: "/usr/local/bin/gocacheprog"
             - name: GOCACHEPROG_ENDPOINT
               value: "http://bazel-remote.build-cache.svc.cluster.local:8080"
             - name: GOCACHEPROG_DIR
@@ -113,14 +113,13 @@ spec:
               memory: "8Gi"
               ephemeral-storage: "6Gi"
           volumeMounts:
-            - name: ci-tools
-              mountPath: /opt/ci-tools
-              readOnly: true
+            - name: runner-home
+              mountPath: /home/runner
             - name: build-cache
               mountPath: /home/runner/_work/_cache
               subPath: go
       volumes:
-        - name: ci-tools
+        - name: runner-home
           emptyDir: {}
         - name: build-cache
           persistentVolumeClaim:
