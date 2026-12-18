@@ -96,6 +96,8 @@ spec:
               value: "http://bazel-remote.build-cache.svc.cluster.local:8080"
             - name: GOCACHEPROG_DIR
               value: "/tmp/gocacheprog"
+            - name: GOCACHEPROG_PREFIX
+              value: "go"
             - name: GOCACHEPROG_READ_ONLY
               value: "true"
           securityContext:
