@@ -57,7 +57,7 @@ spec:
             - -c
             - |
               set -eu
-              cp -a /home/runner/. /runner-bin/
+              cp -a /home/runner/* /runner-bin/
               mkdir -p /runner-bin/_work
           securityContext:
             allowPrivilegeEscalation: false
