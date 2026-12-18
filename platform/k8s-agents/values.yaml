@@ -252,6 +252,9 @@ auth:
   allowedUsers:
     - wrossmorrow
   logoutUrl: /oauth2/sign_out
+  repoScope: true
+  adminUsers:
+    - wrossmorrow
 
 networkPolicy:
   enabled: true
@@ -279,3 +282,5 @@ extraEnv:
       secretKeyRef:
         name: agent-gateway-token
         key: token
+  - name: SESSION_SLACK_AUTO_RESUME
+    value: "true"
