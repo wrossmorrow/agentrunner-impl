@@ -84,6 +84,7 @@ notify:
     appTokenSecretKey: app-token
     channel: "C0CSZTPR474"
     allowedUsers: "U0BNV9YG999"
+    userMap: "U0BNV9YG999:wrossmorrow"
 
 webInternalUrl: "http://session-hub.session-system.svc.cluster.local:8788"
 webInternalDispatchTokenSecret: session-hub-internal-dispatch
@@ -267,3 +268,14 @@ resources:
   limits:
     cpu: 500m
     memory: 512Mi
+
+extraEnv:
+  - name: SLACK_LLM_ENDPOINT
+    value: "http://agent-router.ai-gateway.svc.cluster.local:8080/v1"
+  - name: SLACK_LLM_MODEL
+    value: "modal/Qwen4-35B-A3B"
+  - name: SLACK_LLM_TOKEN
+    valueFrom:
+      secretKeyRef:
+        name: agent-gateway-token
+        key: token
