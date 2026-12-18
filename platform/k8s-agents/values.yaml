@@ -103,7 +103,7 @@ sandbox:
     approvals: rpc
     grantTTL: 1h
     envoyImage: envoyproxy/envoy:v1.40-latest
-    decisionPointImage: ghcr.io/wrossmorrow/agentrunner-egress-decision-point:0.12.0
+    decisionPointImage: ghcr.io/wrossmorrow/agentrunner-egress-decision-point:0.11.2
     proctorAddress: agentrunner-envoyegress.agentrunner-egress.svc.cluster.local:8443
     gateAddress: egress-gate.egress-gate.svc:8443
     gateCAConfigMap: egress-gate-ca
@@ -276,7 +276,7 @@ extraEnv:
   - name: SLACK_LLM_ENDPOINT
     value: "http://agent-router.ai-gateway.svc.cluster.local:8080/v1"
   - name: SLACK_LLM_MODEL
-    value: "modal/Qwen4-35B-A3B"
+    value: "gemini-3.8-flash"
   - name: SLACK_LLM_TOKEN
     valueFrom:
       secretKeyRef:
