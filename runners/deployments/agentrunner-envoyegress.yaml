@@ -45,8 +45,8 @@ spec:
     egress:
       mode: dynamic
       extProcUnixSocket: true
-    githubAppSecretRef:
-      name: review-bot-app-key
+    githubAppRef:
+      name: review-bot-app
     runAuthSecretRef:
       name: agentrunner-run-auth-token
       key: token
@@ -93,7 +93,7 @@ spec:
     egress:
       mode: dynamic
       extProcUnixSocket: true
-    githubAppSecretRef:
+    githubAppRef:
       name: release-bot-app
     githubBrokerMode: release-draft
     runAuthSecretRef:
@@ -152,7 +152,7 @@ spec:
     egress:
       mode: dynamic
       extProcUnixSocket: true
-    githubAppSecretRef:
+    githubAppRef:
       name: author-bot-app
     runAuthSecretRef:
       name: agentrunner-run-auth-token

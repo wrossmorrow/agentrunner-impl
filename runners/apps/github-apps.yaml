@@ -1,0 +1,50 @@
+# Namespace-scoped AgenticRunnerGitHubApp CRs for actions-runners.
+# Each App declares its least-privilege intent and enables daily live
+# permission verification via ephemeral /usr/local/bin/github-app-check Jobs.
+apiVersion: agentrunner.wrossmorrow.org/v1alpha1
+kind: AgenticRunnerGitHubApp
+metadata:
+  name: review-bot-app
+  namespace: actions-runners
+spec:
+  intent: review
+  appId: "5923572"
+  installationId: "185822625"
+  privateKeySecretRef:
+    name: review-bot-app-key
+    key: private-key.pem
+  verify:
+    enabled: true
+    interval: 24h
+---
+apiVersion: agentrunner.wrossmorrow.org/v1alpha1
+kind: AgenticRunnerGitHubApp
+metadata:
+  name: release-bot-app
+  namespace: actions-runners
+spec:
+  intent: release
+  appId: "5942253"
+  installationId: "186258199"
+  privateKeySecretRef:
+    name: release-bot-app
+    key: private-key.pem
+  verify:
+    enabled: true
+    interval: 24h
+---
+apiVersion: agentrunner.wrossmorrow.org/v1alpha1
+kind: AgenticRunnerGitHubApp
+metadata:
+  name: author-bot-app
+  namespace: actions-runners
+spec:
+  intent: author
+  appId: "5957519"
+  installationId: "186607684"
+  privateKeySecretRef:
+    name: author-bot-app
+    key: private-key.pem
+  verify:
+    enabled: true
+    interval: 24h
