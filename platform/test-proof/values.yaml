@@ -1,0 +1,42 @@
+# Helm values for oci://ghcr.io/wrossmorrow/charts/agentrunner-test-proof
+#
+# Verifiable test-execution claims service (DSSE envelopes keyed by git_tree).
+# Runs in GitHub Actions OIDC notary mode: verifies GHA OIDC JWTs against
+# GitHub's JWKS + repository/event allowlists and countersigns claims with an
+# Ed25519 key synced from Infisical (/test-proof -> signing-key).
+
+image:
+  repository: ghcr.io/wrossmorrow/agentrunner-test-proof
+  tag: "0.14.0"
+  pullPolicy: IfNotPresent
+
+replicas: 1
+
+claimTtl: "24h"
+leaseTtl: "10m"
+tmpSizeLimit: "1Gi"
+
+signingKey:
+  existingSecret: test-proof-signing-key
+  existingSecretKey: signing-key
+
+oidc:
+  enabled: true
+  repositories:
+    - wrossmorrow/interactive-coding-kubernetes
+    - wrossmorrow/github-agent-runner
+    - wrossmorrow/agentrunner-envoyegress
+    - wrossmorrow/envoy-extproc-sdk-go
+    - wrossmorrow/envoy-extproc-sdk-java
+    - wrossmorrow/envoy-extproc-sdk-rust
+  events:
+    - push
+    - pull_request
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi

@@ -22,6 +22,7 @@ GitHub Actions (PR / Issue / Release / CI / CD) ──(outbound poll)──> GKE
   ├── egress-gate: EGR-01 mTLS egress gateway + cert-manager CA
   ├── mcp-gateway: agentrunner-mcp-gateway (projectedToken ToolGrant auth) ──> config-validator-mcp
   ├── build-cache: bazel-remote (30Gi RWO SSD, GOCACHEPROG HTTP CAS/AC) + NFSv4 VM (GOMODCACHE)
+  ├── test-proof: agentrunner-test-proof (DSSE test-execution claims & GitHub OIDC notary)
   ├── usage-sink: Agent Router ALS usage sink
   ├── infisical-operator-system: Infisical Secrets Operator
   ├── ai-gateway: Envoy Gateway v1.10 + Agent Router v1.3 (ClusterIP)
@@ -69,6 +70,7 @@ GitHub Actions (PR / Issue / Release / CI / CD) ──(outbound poll)──> GKE
 │   ├── envoyegress-proctor/values.yaml         # agentrunner-egress-proctor Helm values (EgressGrant RPC server)
 │   ├── egress-gate/values.yaml                 # EGR-01 mTLS egress gateway Helm values
 │   ├── mcp-gateway/                            # agentrunner-mcp-gateway (projectedToken ToolGrant routing)
+│   ├── test-proof/                             # agentrunner-test-proof (DSSE test-execution claims & GitHub OIDC notary)
 │   ├── config-validator-mcp/                   # Read-only config validator MCP server (gatewayIngress -> mcp-gateway)
 │   ├── usage-sink/values.yaml                  # Agent Router ALS usage-sink Helm values
 │   ├── cnpg/values.yaml                        # CloudNativePG operator values
@@ -156,6 +158,7 @@ Create a Machine Identity (Universal Auth, read-only `Viewer` role on your Infis
 | `/session-hub/internal-dispatch` | `token` | `session-system/session-hub-internal-dispatch` |
 | `/session-hub/deployment-ingest` | `token` | `session-system/deployment-ingest-token`, `deploy-runners/deployment-ingest-token` |
 | `/interactive-github-app` | `private-key.pem` | `interactive-sessions/interactive-github-app`, `session-system/interactive-github-app` |
+| `/test-proof` | `signing_key` | `test-proof/test-proof-signing-key` (`signing-key`, base64 Ed25519 seed) |
 | `/usage-sink` | `token` | `ai-gateway/usage-sink-token`, `usage-sink/usage-sink-token` |
 
 ---
@@ -222,6 +225,7 @@ just platform sync
 just platform proctor-install
 just platform egress-gate-install
 just platform mcp-gateway-install
+just platform test-proof-install
 just platform config-validator-install
 just platform usage-sink-install
 just platform build-cache-install

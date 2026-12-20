@@ -8,7 +8,7 @@ check:
     #!/usr/bin/env bash
     set -euo pipefail
     ruby -ryaml -e '
-      files = Dir.glob("{arc,agentrunner,agent-router,build-cache,ci-runners,cnpg,config-validator-mcp,deploy-runner,egress-gate,envoyegress-proctor,infisical,ingress,k8s-agents,mcp-gateway,usage-sink}/**/*.yaml").sort
+      files = Dir.glob("{arc,agentrunner,agent-router,build-cache,ci-runners,cnpg,config-validator-mcp,deploy-runner,egress-gate,envoyegress-proctor,infisical,ingress,k8s-agents,mcp-gateway,test-proof,usage-sink}/**/*.yaml").sort
       abort("No YAML files found") if files.empty?
       files.each do |f|
         YAML.load_stream(File.read(f))
@@ -249,6 +249,17 @@ mcp-gateway-install version="0.14.0":
         -f mcp-gateway/values.yaml
     kubectl rollout status deployment/agentrunner-mcp-gateway -n mcp-gateway --timeout=3m
 
+# Install or upgrade agentrunner-test-proof (DSSE test-execution claims & OIDC notary)
+test-proof-install version="0.14.0":
+    kubectl apply -f test-proof/manifests/namespace.yaml
+    helm upgrade --install test-proof \
+        oci://ghcr.io/wrossmorrow/charts/agentrunner-test-proof \
+        --version {{version}} \
+        --namespace test-proof \
+        --create-namespace \
+        -f test-proof/values.yaml
+    kubectl rollout status deployment/agentrunner-test-proof -n test-proof --timeout=3m
+
 # Install or upgrade in-cluster bazel-remote HTTP build cache (GOCACHEPROG / sccache)
 build-cache-install:
     kubectl apply -f build-cache/manifests/namespace.yaml
@@ -290,4 +301,5 @@ status:
     kubectl get pods,svc,certificate -n agentrunner-egress
     kubectl get pods,svc,certificate,networkpolicy -n egress-gate
     kubectl get pods,svc,networkpolicy -n mcp-gateway
+    kubectl get pods,svc,networkpolicy -n test-proof
     kubectl get pods,svc,pvc,networkpolicy -n build-cache

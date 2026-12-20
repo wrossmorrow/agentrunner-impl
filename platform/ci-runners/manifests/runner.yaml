@@ -178,6 +178,16 @@ spec:
         - protocol: TCP
           port: 8080
     - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: test-proof
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: agentrunner-test-proof
+      ports:
+        - protocol: TCP
+          port: 8080
+    - to:
         - ipBlock:
             cidr: 10.10.15.221/32
       ports:
