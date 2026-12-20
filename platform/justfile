@@ -63,12 +63,12 @@ cnpg-install version="":
     kubectl wait --timeout=3m -n cnpg-system deployment --all --for=condition=Available
 
 # Install or upgrade k8s-agents (session-hub + sandbox RBAC/configs)
-k8s-agents-install version="0.0.97":
+k8s-agents-install version="0.0.98":
     kubectl apply -f k8s-agents/manifests/
     just k8s-agents-upgrade {{version}}
 
 # Upgrade only the k8s-agents Helm release (used by least-privilege deploy runner)
-k8s-agents-upgrade version="0.0.97":
+k8s-agents-upgrade version="0.0.98":
     helm upgrade --install k8s-agents \
         oci://ghcr.io/wrossmorrow/charts/k8s-agents \
         --version {{version}} \
