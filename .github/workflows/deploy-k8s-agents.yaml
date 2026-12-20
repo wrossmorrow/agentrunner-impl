@@ -51,7 +51,7 @@ jobs:
               "run_url": sys.argv[2],
               "started_at": sys.argv[3],
             }))' "$ver" "$run_url" "$started_at")"
-            curl --fail-with-body -sS --max-time 5 -X POST \
+            curl --fail-with-body -sS --max-time 5 --retry 5 --retry-delay 2 --retry-all-errors -X POST \
               -H "Authorization: Bearer ${DEPLOYMENT_INGEST_TOKEN}" \
               -H "Content-Type: application/json" \
               -d "$payload" \
@@ -75,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           t0="$(date +%s%3N)"
-          curl -fsS --max-time 5 http://session-hub.session-system.svc.cluster.local:8788/healthz
+          curl -fsS --max-time 5 --retry 5 --retry-delay 2 --retry-all-errors http://session-hub.session-system.svc.cluster.local:8788/healthz
           t1="$(date +%s%3N)"
           echo "duration_ms=$((t1 - t0))" >> "$GITHUB_OUTPUT"
           kubectl get pods -n session-system -l app.kubernetes.io/name=session-hub -o wide
@@ -127,7 +127,7 @@ jobs:
             "${{ steps.upgrade.outputs.duration_ms }}" \
             "$verify_ok" \
             "${{ steps.verify.outputs.duration_ms }}")"
-          curl --fail-with-body -sS --max-time 5 -X POST \
+          curl --fail-with-body -sS --max-time 5 --retry 5 --retry-delay 2 --retry-all-errors -X POST \
             -H "Authorization: Bearer ${DEPLOYMENT_INGEST_TOKEN}" \
             -H "Content-Type: application/json" \
             -d "$payload" \

@@ -29,6 +29,7 @@ spec:
       - modal/inkling-2-small
       - modal/Qwen4-35B-A3B
       - modal/Qwen3.8-2.4T-A95B
+      - gemini-4-neon
     gateway:
       endpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
       authSecretRef:
@@ -130,6 +131,7 @@ spec:
       - modal/inkling-2-small
       - modal/Qwen4-35B-A3B
       - modal/Qwen3.8-2.4T-A95B
+      - gemini-4-neon
     gateway:
       endpoint: http://agent-router.ai-gateway.svc.cluster.local:8080/v1
       authSecretRef:
