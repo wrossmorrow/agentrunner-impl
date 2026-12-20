@@ -146,7 +146,7 @@ spec:
   githubConfigSecret: arc-github-auth
   runnerScaleSetName: gar-ci
   minRunners: 0
-  maxRunners: 6
+  maxRunners: 20
   listenerTemplate:
     spec:
       containers:
