@@ -19,4 +19,6 @@ data:
 
     Never run recursive `grep`/`find` across `$GOMODCACHE`, `$CARGO_HOME`, `/home/runner/_work/_cache`, or `/` — those live on shared NFS or huge trees and will time out the run; if you need to inspect a dependency, target the specific module directory (`go list -m -f '{{.Dir}}' <module>`).
 
+    Before running a full test suite (`just check`, `go test ./...`, etc.), check any verified test-proof banner in the prompt or call `test-proof__check_claim` / `test-proof__list_verified_claims` with `repo` and `git rev-parse 'HEAD^{tree}'`. If a verified claim confirms the suite already passed on that exact `git_tree` (and the PR does not modify build/test harnesses such as `justfile`, `Makefile`, or `.github/workflows/`), do not re-run the full suite — only run targeted tests if needed to verify a specific finding or edge case.
+
     Finish well within your turn budget: once the diff and checks are verified, stop exploring and output ONLY a single raw JSON object (no prose preamble, headings, markdown lists, or code fences).
