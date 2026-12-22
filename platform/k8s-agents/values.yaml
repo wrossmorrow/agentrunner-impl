@@ -14,6 +14,7 @@ hub:
     enabled: true
     failureThreshold: 30
     periodSeconds: 5
+  plannerWaveWrapUp: true
 
 image:
   repository: ghcr.io/wrossmorrow/k8s-agents-session-hub
@@ -283,6 +284,4 @@ extraEnv:
         name: agent-gateway-token
         key: token
   - name: SESSION_SLACK_AUTO_RESUME
-    value: "true"
-  - name: SESSION_PLANNER_WAVE_WRAPUP
     value: "true"
