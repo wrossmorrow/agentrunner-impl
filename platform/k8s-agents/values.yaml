@@ -84,8 +84,8 @@ notify:
     appTokenSecret: session-hub-slack-bot
     appTokenSecretKey: app-token
     channel: "C0CSZTPR474"
-    allowedUsers: "U0BNV9YG999"
-    userMap: "U0BNV9YG999:wrossmorrow"
+    allowedUsers: "U0BNV9YG999,U0BP1TUP3D0,U0BP2KZE610"
+    userMap: "U0BNV9YG999:wrossmorrow,U0BP1TUP3D0:igormp,U0BP2KZE610:imvctrhugo"
 
 webInternalUrl: "http://session-hub.session-system.svc.cluster.local:8788"
 webInternalDispatchTokenSecret: session-hub-internal-dispatch
@@ -252,6 +252,8 @@ auth:
   emailHeader: X-Forwarded-Email
   allowedUsers:
     - wrossmorrow
+    - igormp
+    - imvctrhugo
   logoutUrl: /oauth2/sign_out
   repoScope: true
   adminUsers:
