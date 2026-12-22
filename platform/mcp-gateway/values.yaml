@@ -2,7 +2,7 @@
 
 image:
   repository: ghcr.io/wrossmorrow/agentrunner-mcp-gateway
-  tag: "0.14.2"
+  tag: "0.14.3"
   pullPolicy: IfNotPresent
 
 replicas: 2
@@ -43,32 +43,12 @@ configMap:
       authScheme: bearer
   acl:
     - namespace: actions-runners
-      serviceAccount: default
-      tools:
-        - "config-validator__*"
-        - "test-proof__*"
-    - namespace: actions-runners
-      serviceAccount: agentrunner-envoyegress-author-decision-point
-      tools:
-        - "config-validator__*"
-        - "test-proof__*"
-    - namespace: actions-runners
-      serviceAccount: agentrunner-envoyegress-review-decision-point
-      tools:
-        - "config-validator__*"
-        - "test-proof__*"
-    - namespace: actions-runners
-      serviceAccount: agentrunner-envoyegress-release-decision-point
+      serviceAccount: "*"
       tools:
         - "config-validator__*"
         - "test-proof__*"
     - namespace: interactive-sessions
-      serviceAccount: k8s-agents-session-hub-decision-point
-      tools:
-        - "config-validator__*"
-        - "test-proof__*"
-    - namespace: interactive-sessions
-      serviceAccount: default
+      serviceAccount: "*"
       tools:
         - "config-validator__*"
         - "test-proof__*"
