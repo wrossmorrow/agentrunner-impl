@@ -43,12 +43,32 @@ configMap:
       authScheme: bearer
   acl:
     - namespace: actions-runners
-      serviceAccount: "*"
+      serviceAccount: default
+      tools:
+        - "config-validator__*"
+        - "test-proof__*"
+    - namespace: actions-runners
+      serviceAccount: agentrunner-envoyegress-author-decision-point
+      tools:
+        - "config-validator__*"
+        - "test-proof__*"
+    - namespace: actions-runners
+      serviceAccount: agentrunner-envoyegress-review-decision-point
+      tools:
+        - "config-validator__*"
+        - "test-proof__*"
+    - namespace: actions-runners
+      serviceAccount: agentrunner-envoyegress-release-decision-point
       tools:
         - "config-validator__*"
         - "test-proof__*"
     - namespace: interactive-sessions
-      serviceAccount: "*"
+      serviceAccount: k8s-agents-session-hub-decision-point
+      tools:
+        - "config-validator__*"
+        - "test-proof__*"
+    - namespace: interactive-sessions
+      serviceAccount: default
       tools:
         - "config-validator__*"
         - "test-proof__*"
