@@ -66,7 +66,7 @@ GitHub Actions (PR / Issue / Release / CI / CD) ──(outbound poll)──> GKE
 ├── platform/
 │   ├── justfile                                # check, infisical-*, arc-install, agentrunner-install, proctor-install, egress-gate-install, mcp-gateway-install, build-cache-install, ci-runners-install, deploy-runner-install, k8s-agents-{install,upgrade}, gateway-*, cnpg-install, cert-manager-install, ingress-apply, sync, status
 │   ├── arc/values.yaml                         # ARC v2 gha-runner-scale-set-controller values
-│   ├── agentrunner/values.yaml                 # agentrunner-controller values (ghcr.io/wrossmorrow/agentrunner-github-auth:0.15.0, ghBroker, egress-gate, proctor)
+│   ├── agentrunner/values.yaml                 # agentrunner-controller values (ghcr.io/wrossmorrow/agentrunner-github-auth:0.16.0, ghBroker, egress-gate, proctor)
 │   ├── envoyegress-proctor/values.yaml         # agentrunner-egress-proctor Helm values (EgressGrant RPC server)
 │   ├── egress-gate/values.yaml                 # EGR-01 mTLS egress gateway Helm values
 │   ├── mcp-gateway/                            # agentrunner-mcp-gateway (projectedToken ToolGrant routing)
@@ -109,7 +109,7 @@ GitHub Actions (PR / Issue / Release / CI / CD) ──(outbound poll)──> GKE
     │   ├── org-author-policy.yaml              # ConfigMap (05-org-policy.md): write-branch rules, sibling propagation, safe fixtures
     │   └── release-notes-policy.yaml           # ConfigMap (00-base.md): read-only release-notes drafting
     ├── toolchains/
-    │   ├── go-1.26.yaml                        # AgenticRunnerToolchain (agentrunner-golang:1.26-0.15.0)
+    │   ├── go-1.26.yaml                        # AgenticRunnerToolchain (agentrunner-golang:1.26-0.16.0)
     │   ├── java-17.yaml                        # AgenticRunnerToolchain (agentrunner-java:17-0.13.0)
     │   └── rust-1.99.yaml                      # AgenticRunnerToolchain (agentrunner-rust:1.99-0.13.0)
     └── deployments/
