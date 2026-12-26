@@ -33,7 +33,7 @@ arc-install version="0.11.0":
     helm "${args[@]}"
 
 # Install or upgrade agentrunner-controller (including CRDs)
-agentrunner-install version="0.16.0":
+agentrunner-install version="0.17.0":
     helm show crds \
         oci://ghcr.io/wrossmorrow/charts/agentrunner-controller \
         --version {{version}} \
@@ -191,7 +191,7 @@ ingress-apply:
     kubectl rollout status deployment/oauth2-proxy -n public-ingress --timeout=3m
 
 # Install or upgrade air-gapped config-validator-mcp add-on (envoy, kubeconform, helm, actionlint)
-config-validator-install version="0.16.0":
+config-validator-install version="0.17.0":
     helm upgrade --install config-validator-mcp \
         oci://ghcr.io/wrossmorrow/charts/config-validator-mcp \
         --version {{version}} \
@@ -201,7 +201,7 @@ config-validator-install version="0.16.0":
     kubectl rollout status deployment/config-validator-mcp -n config-validator-mcp --timeout=3m
 
 # Install or upgrade Envoy ALS usage-sink add-on (in ai-gateway)
-usage-sink-install version="0.16.0":
+usage-sink-install version="0.17.0":
     helm upgrade --install usage-sink \
         oci://ghcr.io/wrossmorrow/charts/usage-sink \
         --version {{version}} \
@@ -211,7 +211,7 @@ usage-sink-install version="0.16.0":
     kubectl rollout status deployment/usage-sink -n ai-gateway --timeout=3m
 
 # Install or upgrade central agentrunner-egress-proctor (CRD + TLS + cert-manager PKI + CA distribution)
-proctor-install version="0.16.0":
+proctor-install version="0.17.0":
     helm show crds \
         oci://ghcr.io/wrossmorrow/charts/agentrunner-egress-proctor \
         --version {{version}} \
@@ -225,7 +225,7 @@ proctor-install version="0.16.0":
     kubectl rollout status deployment/agentrunner-envoyegress -n agentrunner-egress --timeout=3m
 
 # Install or upgrade EGR-01 egress-gate (cert-manager PKI, Deployment, NetworkPolicy, and CA distribution)
-egress-gate-install version="0.16.0":
+egress-gate-install version="0.17.0":
     helm upgrade --install egress-gate \
         oci://ghcr.io/wrossmorrow/charts/egress-gate \
         --version {{version}} \
@@ -235,7 +235,7 @@ egress-gate-install version="0.16.0":
     kubectl rollout status deployment/egress-gate -n egress-gate --timeout=3m
 
 # Install or upgrade agentrunner-mcp-gateway (ToolGrant CRD, TokenReview auth, upstream MCP router)
-mcp-gateway-install version="0.16.0":
+mcp-gateway-install version="0.17.0":
     kubectl apply -f mcp-gateway/manifests/namespace.yaml
     helm show crds \
         oci://ghcr.io/wrossmorrow/charts/agentrunner-mcp-gateway \
@@ -250,7 +250,7 @@ mcp-gateway-install version="0.16.0":
     kubectl rollout status deployment/agentrunner-mcp-gateway -n mcp-gateway --timeout=3m
 
 # Install or upgrade agentrunner-test-proof (DSSE test-execution claims & OIDC notary)
-test-proof-install version="0.16.0":
+test-proof-install version="0.17.0":
     kubectl apply -f test-proof/manifests/namespace.yaml
     helm upgrade --install test-proof \
         oci://ghcr.io/wrossmorrow/charts/agentrunner-test-proof \

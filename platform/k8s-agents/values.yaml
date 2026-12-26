@@ -102,7 +102,7 @@ sandbox:
     approvals: rpc
     grantTTL: 1h
     envoyImage: envoyproxy/envoy:v1.40-latest
-    decisionPointImage: ghcr.io/wrossmorrow/agentrunner-egress-decision-point:0.16.0
+    decisionPointImage: ghcr.io/wrossmorrow/agentrunner-egress-decision-point:0.17.0
     proctorAddress: agentrunner-envoyegress.agentrunner-egress.svc.cluster.local:8443
     gateAddress: egress-gate.egress-gate.svc:8443
     gateCAConfigMap: egress-gate-ca
